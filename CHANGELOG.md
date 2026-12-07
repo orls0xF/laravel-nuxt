@@ -4,3 +4,13 @@ All three packages share one version: npm `@orls0xf/laravel-nuxt`, crate `larave
 
 New entries are generated from commit messages by the release workflow.
 <!-- releases -->
+
+## [0.1.0](https://github.com/orls0xF/laravel-nuxt/releases/tag/v0.1.0) - 2026-12-07
+
+### Features
+
+- initial release of laravel-nuxt by @orls0xF ([f4bf509](https://github.com/orls0xF/laravel-nuxt/commit/f4bf5096393459673f163ea5d6583468962340ae))
+
+### Contributors
+
+- @orls0xF (first contribution)
