@@ -1,12 +1,11 @@
 <script setup lang="ts">
-// Fetched in the browser: at build time there is no Laravel to ask
-const { data, status } = await useFetch<{ message: string }>('/api/hello', { server: false })
+// Rendered in the browser (routeRules in nuxt.config.ts), so this fetch runs there
+const { data } = await useFetch<{ message: string }>('/api/hello')
 </script>
 
 <template>
   <main>
     <h1>Dashboard</h1>
-    <p v-if="status !== 'success'">Loading…</p>
-    <p v-else>Data from Laravel: <strong id="message">{{ data?.message }}</strong></p>
+    <p>Data from Laravel: <strong id="message">{{ data?.message }}</strong></p>
   </main>
 </template>

@@ -1,132 +1,79 @@
 # Authentication
 
-Auth is Laravel's session plus a Nuxt route middleware that your app writes. Put the routes in the `web` group, which has the session. Because the pages and the routes share one origin, Laravel's session cookie works as is: no CORS, no second origin. Over HTTPS, `localhost` or `127.0.0.1`, a `POST` needs no CSRF token; elsewhere, see [How it works](how-it-works.md).
+Your Nuxt pages and your Laravel routes share one origin, so Laravel's session cookie works as is. Sign-in works the way it always does in Laravel. This guide covers the Nuxt side: keeping track of the signed-in user and deciding which pages to show.
 
-The login route is `/api/login`, a path with no Nuxt page, so that opening `/login` in the browser still gets Nuxt's login page. With the package's fallback, a `POST`-only `/login` route would answer `405` to it.
+It assumes your Laravel app already has the usual session routes, for example:
 
-On the Laravel side, a login route that answers `204` and a route that returns the signed-in user:
+- `POST /api/login` and `POST /api/logout`;
+- `GET /api/user`, which returns the signed-in user, or `null` for a guest.
 
-<details open>
-<summary><strong>Laravel Go</strong></summary>
+Keep them under a path like `/api`, so that `/login` stays free for the Nuxt page with the form.
 
-```go
-// handlers/sessions/sessions.go
-package sessions
+## The composable
 
-import (
-	"go.laravel.com/auth"
-	"go.laravel.com/validation"
-	"go.laravel.com/validation/rule"
-	"go.laravel.com/web"
-
-	"app/models"
-)
-
-type Login struct {
-	Email    string `json:"email" transform:"lowercase"`
-	Password string `json:"password"`
-}
-
-func (f *Login) Rules() validation.Rules {
-	return validation.For(f,
-		rule.Field(&f.Email, rule.Required, rule.Email),
-		rule.Field(&f.Password, rule.Required),
-	)
-}
-
-// Store logs the user in. Wrong credentials are a 422.
-func Store(r *web.Request) *web.Response {
-	form, err := r.Validate[Login]()
-	if err != nil {
-		return web.Fail(err)
-	}
-	if err := auth.Attempt(r, form.Email, form.Password, false); err != nil {
-		return web.Fail(err)
-	}
-
-	return web.NoContent()
-}
-
-// User returns the signed-in user.
-func User(r *web.Request) *web.Response {
-	return web.JSON(r.User[models.User]())
-}
-```
-
-```go
-// routes/web.go, inside Web
-route.Post("/api/login", sessions.Store)
-route.Middleware(auth.Authenticate{}).Get("/api/user", sessions.User)
-```
-
-</details>
-
-<details>
-<summary><strong>Laravel Rust</strong></summary>
-
-```rust
-// src/http/handlers/sessions.rs (add `pub mod sessions;` to src/http/handlers/mod.rs)
-use laravel::auth::{Auth, Authenticated};
-use laravel::hash::Password;
-use laravel::http::{Json, StatusCode};
-use laravel::prelude::*;
-
-use crate::models::User;
-
-#[laravel::input]
-#[validate(anyone)]
-pub struct Login {
-    #[transform(lowercase)]
-    #[validate(required, email)]
-    email: String,
-    #[validate(required)]
-    password: Password,
-}
-
-/// Logs the user in. Wrong credentials are a `422`.
-pub async fn store(auth: Auth<User>, form: Valid<Login>) -> laravel::Result<StatusCode> {
-    auth.attempt(&form.email, &form.password).await?;
-
-    Ok(StatusCode::NO_CONTENT)
-}
-
-/// The signed-in user.
-pub async fn user(Authenticated(user): Authenticated<User>) -> Json<User> {
-    Json(user)
-}
-```
-
-```rust
-// src/routes/web.rs
-use laravel::auth::Authenticate;
-
-use crate::http::handlers::sessions;
-
-route.post("/api/login", sessions::store);
-route.middleware(Authenticate).group(|route| {
-    route.get("/api/user", sessions::user);
-});
-```
-
-</details>
-
-On the Nuxt side, a route middleware asks for the user. Guests get a `401` from `/api/user`, since the request asks for JSON:
+`app/composables/useAuth.ts` keeps the user in shared state, so it's fetched once however many components use it:
 
 ```ts
-// resources/nuxt/app/middleware/auth.ts
+type User = { id: number, name: string, email: string }
+
+export function useAuth() {
+  const user = useState<User | null>('auth:user', () => null)
+  const resolved = useState('auth:resolved', () => false)
+
+  async function refresh() {
+    user.value = await $fetch<User | null>('/api/user')
+    resolved.value = true
+  }
+
+  async function signIn(body: { email: string, password: string }) {
+    await $fetch('/api/login', { method: 'POST', body })
+    await refresh()
+  }
+
+  async function signOut() {
+    await $fetch('/api/logout', { method: 'POST' })
+    user.value = null
+    await navigateTo('/login')
+  }
+
+  return { user, loggedIn: computed(() => user.value !== null), resolved, refresh, signIn, signOut }
+}
+```
+
+Change the `User` type to match what your `/api/user` returns.
+
+## Protecting pages
+
+Two route middleware do the work: `auth` keeps guests out of the app, and `guest` keeps signed-in users away from the login page.
+
+```ts
+// app/middleware/auth.ts
 export default defineNuxtRouteMiddleware(async () => {
-  const user = await $fetch('/api/user', { headers: { accept: 'application/json' } }).catch(() => null)
-  if (!user) return navigateTo('/login')
+  // Only in the browser: at build time there is no visitor to check
+  if (import.meta.server) return
+
+  const { loggedIn, resolved, refresh } = useAuth()
+  if (!resolved.value) await refresh()
+  if (!loggedIn.value) return navigateTo('/login')
 })
 ```
 
-```vue
-<!-- resources/nuxt/app/pages/dashboard.vue -->
-<script setup lang="ts">
-definePageMeta({ middleware: 'auth' })
-</script>
+`app/middleware/guest.ts` is the same, except that its last line is `if (loggedIn.value) return navigateTo('/dashboard')`.
+
+Then name them in `routeRules`, next to `ssr: false`:
+
+```ts
+// nuxt.config.ts
+routeRules: {
+  '/dashboard/**': { ssr: false, appMiddleware: 'auth' },
+  '/login': { ssr: false, appMiddleware: 'guest' },
+},
 ```
 
-Pages using this middleware must be rendered in the browser, with `ssr: false` in `routeRules` (one rule such as `'/dashboard/**': { ssr: false }` covers a path and the pages under it); otherwise `nuxt generate` runs the middleware at build time, as a guest, and bakes in the redirect.
+The login page is rendered in the browser too, so a signed-in user never sees the form.
 
-The login page posts with `$fetch('/api/login', { method: 'POST', body: { email, password } })`. Wrong credentials are a `422` with the error on `email`. Over plain HTTP on a host such as `my-app.test`, the page also sends the `X-XSRF-TOKEN` header, after calling a `web` route such as `/api/user` to get the cookie (see [How it works](how-it-works.md)). To have Laravel refuse the page itself to guests, combine this with [routing pages yourself](routing-pages-yourself.md).
+The middleware only decides which pages to show. Laravel still has to check the session on every route that returns private data. If you also want Laravel to refuse the pages themselves to guests, see [Routing pages yourself](routing.md#routing-pages-yourself).
+
+## CSRF
+
+Over HTTPS, and on `localhost` or `127.0.0.1`, a `POST` from your pages needs no CSRF token. Over plain HTTP on another host, such as `http://my-app.test`, it does. Nuxt's pages don't set the `XSRF-TOKEN` cookie, because the package serves them outside the `web` group, so call a `web` route first (`/api/user` is enough). Then send the cookie's value, URL-decoded, in an `X-XSRF-TOKEN` header.

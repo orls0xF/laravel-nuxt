@@ -20,45 +20,39 @@
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-00DC82?style=flat&colorA=18181B"></a>
 </p>
 
-You write a Nuxt app: file-based routing, layouts, auto-imports, prerendering, and modules that don't need a Nuxt server, such as Nuxt UI. Laravel serves it on the same origin as your routes: the output of `nuxt generate` in production, and a proxy to `nuxt dev`, with working HMR, in development. Pages fetch Laravel's routes with `useFetch`, in the browser.
+You write a normal Nuxt app, with file-based routing, layouts, auto-imports, prerendering, and any module that doesn't need a Nuxt server, such as Nuxt UI. Laravel serves it on the same origin as your routes. In production it serves the output of `nuxt generate`, and in development it proxies `nuxt dev`, so HMR keeps working. Your pages call Laravel's routes with `useFetch`, from the browser.
 
 ## How pages are rendered
 
-`nuxt generate` runs your pages on the server at build time and saves the HTML. That is SSR, done once when you build instead of on every request. Laravel then serves those files.
+When you run `nuxt generate`, Nuxt renders your pages on the server and saves the HTML. That is SSR, but it happens once, when you build, instead of on every request. Laravel then serves those files.
 
 | Page | How it's rendered | Example |
 |---|---|---|
 | Needs no data from Laravel | Full HTML, rendered at build time | landing, pricing |
-| Shows data from Laravel | HTML from the build, data fetched in the browser | dashboard |
+| Shows data from Laravel | In the browser, with `ssr: false` | dashboard |
 | No generated page for the path | In the browser, from the SPA shell | `/users/42` |
 
-No Node or Nitro server runs in production: Laravel is the only server, and your Laravel routes do the job Nuxt server routes would. Pages are rendered when you build, not on each request. The module stops `nuxt build` on purpose, since its output is a Node server.
+In production there is no Node or Nitro server. Laravel is the only server, and your Laravel routes do the job that Nuxt server routes would otherwise do. That's also why the module stops `nuxt build` on purpose: its output is a Node server, which you don't need here.
 
-**Fetch data from Laravel in the browser.** At build time there is no Laravel to ask, and a page that fetched while it was prerendered keeps that empty result. Either fetch in the browser only, with a loading state meanwhile:
-
-```ts
-const { data, status } = await useFetch('/api/user', { server: false })
-```
-
-or render the whole page in the browser, which pages behind an auth middleware need. One rule covers a path and every page under it:
+Pages that show data from Laravel should be rendered in the browser. At build time there is no Laravel to ask, so a page that fetches while it's being prerendered keeps that empty result. You can fix this with one rule in `nuxt.config.ts`, which covers a path and every page under it. A plain `useFetch` on those pages then runs in the browser:
 
 ```ts
-routeRules: { '/account/**': { ssr: false } }
+routeRules: { '/dashboard/**': { ssr: false } }
 ```
 
-`nuxt dev` renders every page on request, so check a `nuxt generate` build before you deploy: stop `nuxt dev`, and Laravel in debug mode serves the build from disk.
+Keep in mind that `nuxt dev` renders every page on request, so a page can work in development and still be empty in a build. Check a `nuxt generate` build before you deploy. If you stop `nuxt dev`, Laravel in debug mode serves the build from disk, so you can try it locally.
 
 ## Quick start
 
-**Requirements:** Nuxt 4 or later, plus Go 1.27 with `go.laravel.com` v0.2, or Rust 1.99 with `laravel-rust` 0.2.
+You need Nuxt 4 or later, plus either Go 1.27 with `go.laravel.com` v0.2 or Rust 1.99 with `laravel-rust` 0.2.
 
-**1. Put your Nuxt app in `resources/nuxt` and add the module.** A new Nuxt app or an existing one works. `NUXT_PATH` changes the folder.
+**1. Put your Nuxt app in `resources/nuxt` and add the module.** It can be a new Nuxt app or one you already have. If you want it in another folder, you can change the path with `NUXT_PATH`.
 
 ```sh
 cd resources/nuxt && pnpm add -D @orls0xf/laravel-nuxt
 ```
 
-Add the module to `nuxt.config.ts`, with your other settings:
+Then add the module to `nuxt.config.ts`, next to your other settings:
 
 ```ts
 // resources/nuxt/nuxt.config.ts
@@ -67,7 +61,7 @@ export default defineNuxtConfig({
 })
 ```
 
-Pages that show data from Laravel fetch it in the browser: see [How pages are rendered](#how-pages-are-rendered).
+Remember that pages showing data from Laravel fetch it in the browser, as explained in [How pages are rendered](#how-pages-are-rendered).
 
 **2. Add laravel-nuxt to your backend.**
 
@@ -90,7 +84,7 @@ func Options() laravel.Options {
 }
 ```
 
-[Go README](go#readme)
+More details are in the [Laravel Go package's README](go#readme).
 
 </details>
 
@@ -109,81 +103,59 @@ Application::configure()
     })
 ```
 
-[Rust README](rust#readme)
+More details are in the [Laravel Rust package's README](rust#readme).
 
 </details>
 
-**Then make sure no route of your app answers Nuxt's pages first.** Your routes come before Nuxt's pages, and a fallback of your own takes the place of the package's. If your app has a `/` route (such as a starter's welcome page) or a fallback, do one of these:
+**Then make sure no route of your app answers Nuxt's pages first.** Your routes are checked before Nuxt's pages, and a fallback of your own replaces the package's. So if your app has a `/` route (a starter's welcome page, for example) or a fallback, you have three options:
 
-- remove them, with anything only they used;
-- serve Nuxt under a prefix (`NUXT_PREFIX`, see [Serving Nuxt under a prefix](docs/prefix.md)), so they answer only outside it;
-- keep your fallback and hand the pages to the package from it: see [Using a fallback of your own](docs/fallback.md).
+- remove them, along with anything only they used;
+- serve Nuxt under a prefix with `NUXT_PREFIX`, so your routes only answer outside it (see [Serving Nuxt under a prefix](docs/routing.md#serving-nuxt-under-a-prefix));
+- keep your fallback and let it hand the pages to the package, as shown in [Keeping a fallback of your own](docs/routing.md#keeping-a-fallback-of-your-own).
 
-If Laravel's `public/` and Nuxt's `public/` have the same file, such as `favicon.ico`, keep only Nuxt's (see the [FAQ](docs/faq.md) on the two `public/` folders).
+If Laravel's `public/` and Nuxt's `public/` both have the same file, such as `favicon.ico`, keep only Nuxt's copy. The [FAQ](docs/faq.md) explains how the two `public/` folders interact.
 
-**3. Add a Laravel route for the page to fetch.** Put it in the `web` routes, which have the session, so the same route can later read the signed-in user. `api` routes are stateless.
+**3. Fetch data from a page that is rendered in the browser.** The page calls a route of your Laravel app, here a `GET /api/hello` that returns `{ "message": "..." }`. First add the rule to `nuxt.config.ts`:
 
-<details open>
-<summary><strong>Laravel Go</strong></summary>
-
-```go
-// routes/web.go, inside Web
-route.Get("/api/hello", func(*web.Request) *web.Response {
-	return web.JSON(map[string]string{"message": "Hello from Laravel"})
-})
+```ts
+routeRules: { '/dashboard/**': { ssr: false } },
 ```
 
-</details>
-
-<details>
-<summary><strong>Laravel Rust</strong></summary>
-
-```rust
-// src/routes/web.rs
-use laravel::http::Json;
-use serde_json::json;
-
-route.get("/api/hello", async || Json(json!({ "message": "Hello from Laravel" })));
-```
-
-</details>
-
-**4. Fetch it from a page**, in the browser (`server: false`), with a loading state meanwhile:
+Then call the route from the page:
 
 ```vue
 <!-- resources/nuxt/app/pages/dashboard.vue -->
 <script setup lang="ts">
-const { data, status } = await useFetch<{ message: string }>('/api/hello', { server: false })
+const { data } = await useFetch<{ message: string }>('/api/hello')
 </script>
 
 <template>
-  <p v-if="status !== 'success'">Loading…</p>
-  <p v-else>{{ data?.message }}</p>
+  <p>{{ data?.message }}</p>
 </template>
 ```
 
-**5. Run it.** A new app has `APP_DEBUG=true` in `.env`, which development needs. Start both sides:
+**4. Run it.** Development needs `APP_DEBUG=true` in `.env`, which a new app already has. Start both sides:
 
 ```sh
 cd resources/nuxt && pnpm exec nuxt dev   # terminal 1
 go run .                                  # terminal 2: or cargo run
 ```
 
-If you start the app with `laravel dev`, point the script it runs for the frontend at `cd resources/nuxt && pnpm exec nuxt dev`.
+If you start the app with `laravel dev`, change the script it runs for the frontend to `cd resources/nuxt && pnpm exec nuxt dev`.
 
-Open `http://127.0.0.1:8000/dashboard`: Laravel's address (port 8000 by default), not the `:3000` that `nuxt dev` prints. Edits to Nuxt pages update in place.
+Now open `http://127.0.0.1:8000/dashboard`. That's Laravel's address (port 8000 by default), not the `:3000` one that `nuxt dev` prints. When you edit a Nuxt page, it updates in place.
 
-For production, build with `nuxt generate`: see [Deploying](docs/deploying.md).
+For production you build with `nuxt generate`. The [deploying guide](docs/deploying.md) has the details.
 
 ## Configuration
 
 | Env | Default | What it does |
 |---|---|---|
-| `NUXT_PATH` | `resources/nuxt` | The Nuxt project, absolute or relative to the app's base path. |
-| `NUXT_PREFIX` | `/` | The path Nuxt is served under, such as `/app`. Must match `app.baseURL` in `nuxt.config.ts`. See [Serving Nuxt under a prefix](docs/prefix.md). |
-| `NUXT_FALLBACK` | `true` | Whether the package registers the pages route. Turn it off to [route pages yourself](docs/routing-pages-yourself.md), for example behind `auth`. |
+| `NUXT_PATH` | `resources/nuxt` | Where the Nuxt project is, as an absolute path or relative to the app's base path. |
+| `NUXT_PREFIX` | `/` | The path Nuxt is served under, such as `/app`. It has to match `app.baseURL` in `nuxt.config.ts` (see [Serving Nuxt under a prefix](docs/routing.md#serving-nuxt-under-a-prefix)). |
+| `NUXT_FALLBACK` | `true` | Whether the package registers the route that serves the pages. Turn it off if you want to [route pages yourself](docs/routing.md#routing-pages-yourself), for example behind `auth`. |
 
-Setting them in code, and allowing another dev origin in the Nuxt module: [docs/configuration.md](docs/configuration.md).
+You can also set them in code, as the [configuration guide](docs/configuration.md) shows.
 
 ## Compared with Inertia
 
@@ -196,16 +168,15 @@ Setting them in code, and allowing another dev origin in the Nuxt module: [docs/
 | SSR | At build time | Optional, per request, with a Node SSR process | Per request, with a Nitro server |
 | In production | Laravel serves static files | Laravel, plus Node for SSR | Laravel plus the Nuxt app, deployed separately |
 
-Choose Inertia if you'd rather have handlers pass props straight to pages than write JSON routes, or if you need SSR per request.
+Inertia is the better choice if you'd rather have your handlers pass props straight to pages than write JSON routes, or if you need SSR on every request.
 
 ## Guides
 
-- [Authentication](docs/authentication.md): Laravel's session and a Nuxt route middleware
-- [Routing pages yourself](docs/routing-pages-yourself.md): pages behind `auth`, your own paths
-- [Using a fallback of your own](docs/fallback.md)
-- [Serving Nuxt under a prefix](docs/prefix.md)
+- [Authentication](docs/authentication.md), with Laravel's session and a Nuxt route middleware
+- [Routing](docs/routing.md), for serving Nuxt under a prefix, keeping a fallback of your own, or routing pages yourself
+- [Configuration](docs/configuration.md)
 - [Deploying](docs/deploying.md)
-- [How it works](docs/how-it-works.md), and [SPEC.md](SPEC.md), the contract both backends implement
+- [How it works](docs/how-it-works.md), plus [SPEC.md](SPEC.md), the contract that both backends implement
 - [FAQ](docs/faq.md)
 
 ## Packages
@@ -216,12 +187,12 @@ Choose Inertia if you'd rather have handlers pass props straight to pages than w
 | Laravel Go | [`github.com/orls0xF/laravel-nuxt/go`](go#readme) |
 | Laravel Rust | [`laravel-nuxt`](rust#readme) |
 
-[`examples/`](examples) has one Nuxt app served by a [Laravel Go](examples/go) and a [Laravel Rust](examples/rust) app.
+In [`examples/`](examples) you'll find one Nuxt app, served by both a [Laravel Go](examples/go) app and a [Laravel Rust](examples/rust) app.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Report security issues privately, through [GitHub](https://github.com/orls0xF/laravel-nuxt/security/advisories/new).
+[CONTRIBUTING.md](CONTRIBUTING.md) explains how to work on the repository. Please report security issues privately, through [GitHub's vulnerability reporting](https://github.com/orls0xF/laravel-nuxt/security/advisories/new).
 
 ## License
 
-[MIT](LICENSE). Built on [Laravel Go](https://laravel.com/go), [Laravel Rust](https://laravel.com/rust), [Nuxt](https://nuxt.com) and [Nitro](https://nitro.build).
+laravel-nuxt is released under the [MIT license](LICENSE). It's built on [Laravel Go](https://laravel.com/go), [Laravel Rust](https://laravel.com/rust), [Nuxt](https://nuxt.com) and [Nitro](https://nitro.build).
