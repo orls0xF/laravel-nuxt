@@ -39,7 +39,7 @@ This package is the Nuxt module. The backend packages do the serving: [Laravel G
    })
    ```
 
-3. **Install the backend package** for [Laravel Go](https://github.com/orls0xF/laravel-nuxt/tree/main/go#readme) or [Laravel Rust](https://github.com/orls0xF/laravel-nuxt/tree/main/rust#readme), and make sure no route of your app answers Nuxt's pages first: remove a starter's `/` route and its fallback, serve Nuxt under a prefix, or see [Using a fallback of your own](https://github.com/orls0xF/laravel-nuxt#using-a-fallback-of-your-own).
+3. **Install the backend package** for [Laravel Go](https://github.com/orls0xF/laravel-nuxt/tree/main/go#readme) or [Laravel Rust](https://github.com/orls0xF/laravel-nuxt/tree/main/rust#readme), and make sure no route of your app answers Nuxt's pages first: remove a starter's `/` route and its fallback, serve Nuxt under a prefix, or see [Using a fallback of your own](https://github.com/orls0xF/laravel-nuxt/blob/main/docs/fallback.md).
 
 4. **Run both** with `APP_DEBUG=true`, each in its own terminal:
 

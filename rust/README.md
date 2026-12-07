@@ -41,7 +41,7 @@ This is the Rust package of laravel-nuxt. The [main README](https://github.com/o
        // ...the rest of your configuration
    ```
 
-3. **Make sure no route of your app answers Nuxt's pages first.** A `/` route in `src/routes/web.rs` (such as a starter's welcome page) would answer Nuxt's home page, and a fallback of your own would replace the provider's, which is the one that serves your Nuxt pages. Remove them, with anything only they used; or set `NUXT_PREFIX` (below), so they answer only the paths outside the prefix; or turn the provider's fallback off and call `laravel_nuxt::pages` from yours, as the [main README](https://github.com/orls0xF/laravel-nuxt#using-a-fallback-of-your-own) shows. Your own routes go in `src/routes/web.rs`, such as the one in [Calling Laravel from Nuxt](#calling-laravel-from-nuxt).
+3. **Make sure no route of your app answers Nuxt's pages first.** A `/` route in `src/routes/web.rs` (such as a starter's welcome page) would answer Nuxt's home page, and a fallback of your own would replace the provider's, which is the one that serves your Nuxt pages. Remove them, with anything only they used; or set `NUXT_PREFIX` (below), so they answer only the paths outside the prefix; or turn the provider's fallback off and call `laravel_nuxt::pages` from yours, as the [fallback guide](https://github.com/orls0xF/laravel-nuxt/blob/main/docs/fallback.md) shows. Your own routes go in `src/routes/web.rs`, such as the one in [Calling Laravel from Nuxt](#calling-laravel-from-nuxt).
 
 4. **Put your Nuxt app in `resources/nuxt`**, a new one or an existing one. `NUXT_PATH` changes the folder.
 
@@ -107,7 +107,7 @@ Define these routes in `src/routes/web.rs`, which has the session, so a route ca
 
 Laravel Rust's CSRF protection lets a request through without a token when the browser's `Sec-Fetch-Site` header says it comes from the same origin. Browsers send that header over HTTPS and on `localhost`/`127.0.0.1`, so there a `$fetch` POST from a Nuxt page needs no token. Older browsers don't send it, and browsers don't send it over plain HTTP on other hosts. In those cases any request to a `web` route other than `GET`, `HEAD` or `OPTIONS` (a `POST`, for example) needs the CSRF token, or it gets `419`. `$fetch` doesn't send it on its own: read the `XSRF-TOKEN` cookie, URL-decode its value (`decodeURIComponent`), and send that in an `X-XSRF-TOKEN` header. Only responses from `web` routes set that cookie, and Nuxt's pages are served outside the `web` group, so a page has the cookie only after it has called a `web` route, such as `GET /api/hello`. The [CSRF docs](https://laravel.com/rust/docs/csrf) describe the token.
 
-Authentication belongs to your app: Laravel's session, plus a Nuxt route middleware that checks the user. The main README's [authentication recipe](https://github.com/orls0xF/laravel-nuxt#authentication) shows the Nuxt side, and [Routing pages yourself](#routing-pages-yourself) shows how to refuse pages to guests in Laravel.
+Authentication belongs to your app: Laravel's session, plus a Nuxt route middleware that checks the user. The [authentication guide](https://github.com/orls0xF/laravel-nuxt/blob/main/docs/authentication.md) shows the Nuxt side, and [Routing pages yourself](#routing-pages-yourself) shows how to refuse pages to guests in Laravel.
 
 ## What it does
 

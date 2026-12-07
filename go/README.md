@@ -40,7 +40,7 @@ func Options() laravel.Options {
 }
 ```
 
-Then make sure no route of your app answers Nuxt's pages first. The application's routes are registered before the package's, so a `/` route (such as a starter's welcome page) would answer Nuxt's home page, and a `route.Fallback(...)` every other page. Remove them, serve Nuxt under a prefix (below) so they answer only outside it, or turn the package's fallback off and call `nuxt.Pages` from yours, as the [main README](https://github.com/orls0xF/laravel-nuxt#using-a-fallback-of-your-own) shows.
+Then make sure no route of your app answers Nuxt's pages first. The application's routes are registered before the package's, so a `/` route (such as a starter's welcome page) would answer Nuxt's home page, and a `route.Fallback(...)` every other page. Remove them, serve Nuxt under a prefix (below) so they answer only outside it, or turn the package's fallback off and call `nuxt.Pages` from yours, as the [fallback guide](https://github.com/orls0xF/laravel-nuxt/blob/main/docs/fallback.md) shows.
 
 ## Quick start
 
