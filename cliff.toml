@@ -1,0 +1,96 @@
+# git-cliff config: one CHANGELOG.md and one GitHub Release body for all three
+# packages (lockstep versions). Docs: https://git-cliff.org/docs/configuration
+#
+# Preview the next release notes locally (offline: names instead of @handles):
+#   npx git-cliff@2.14.2 --unreleased --offline
+# Next version from the commits:
+#   npx git-cliff@2.14.2 --bumped-version
+
+[remote.github]
+owner = "orls0xF"
+repo = "laravel-nuxt"
+
+[changelog]
+header = """
+# Changelog
+
+All three packages share one version: npm `@orls0xf/laravel-nuxt`, crate \
+`laravel-nuxt` and Go module `github.com/orls0xF/laravel-nuxt/go`. An entry's scope, when it has one, names the package or area it touches (for example `go` or `spec`).
+
+New entries are generated from commit messages by the release workflow.
+<!-- releases -->
+"""
+# New releases are inserted after this line (git-cliff --prepend).
+header_marker = "<!-- releases -->"
+body = """
+{%- macro remote_url() -%}
+  https://github.com/{{ remote.github.owner }}/{{ remote.github.repo }}
+{%- endmacro -%}
+{% raw %}\n{% endraw %}\
+{% if version -%}
+## [{{ version | trim_start_matches(pat="v") }}]\
+{% if previous.version %}({{ self::remote_url() }}/compare/{{ previous.version }}...{{ version }}){% else %}({{ self::remote_url() }}/releases/tag/{{ version }}){% endif %} \
+- {{ timestamp | date(format="%Y-%m-%d") }}
+{% else -%}
+## Unreleased
+{% endif %}
+{%- for group, commits in commits | group_by(attribute="group") %}
+### {{ group | striptags | trim }}
+{% for commit in commits %}
+- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}\
+{{ commit.message | split(pat="\n") | first | trim }}\
+{% if commit.remote.pr_author or commit.remote.username %} by @{{ commit.remote.pr_author | default(value=commit.remote.username) }}\
+{% else %} by {{ commit.author.name }}{% endif %}\
+{% if commit.remote.pr_number %} in [#{{ commit.remote.pr_number }}]({{ self::remote_url() }}/pull/{{ commit.remote.pr_number }})\
+{% else %} ([{{ commit.id | truncate(length=7, end="") }}]({{ self::remote_url() }}/commit/{{ commit.id }})){% endif %}
+{%- endfor %}
+{% endfor %}
+{%- if github and github.contributors | length != 0 %}
+### Contributors
+{% for name in github.contributors | map(attribute="username") | unique %}\
+{% if name and name is not ending_with("[bot]") %}
+- @{{ name }}{% for c in github.contributors %}{% if c.username == name and c.is_first_time %} (first contribution){% break %}{% endif %}{% endfor %}
+{%- endif %}\
+{% endfor %}
+{%- else %}
+### Contributors
+{% for name in commits | map(attribute="author.name") | unique %}
+- {{ name }}
+{%- endfor %}
+{%- endif %}
+"""
+trim = true
+footer = ""
+
+[git]
+conventional_commits = true
+# Keep non-conventional commits (listed under "Other") instead of dropping them.
+filter_unconventional = false
+# "feat: x (#12)" from a squash merge: the PR link is added from GitHub data.
+commit_preprocessors = [{ pattern = '(?m)\s*\(#[0-9]+\)$', replace = "" }]
+commit_parsers = [
+  { message = "^chore\\(release\\)", skip = true },
+  { message = "^Merge (pull request|branch)", skip = true },
+  { field = "breaking", pattern = "true", group = "<!-- 0 -->Breaking Changes" },
+  { message = "^feat", group = "<!-- 1 -->Features" },
+  { message = "^fix", group = "<!-- 2 -->Bug Fixes" },
+  { message = "^perf", group = "<!-- 3 -->Performance" },
+  { message = "^refactor", group = "<!-- 4 -->Refactor" },
+  { message = "^docs", group = "<!-- 5 -->Documentation" },
+  { message = "^revert", group = "<!-- 6 -->Reverts" },
+  { message = "^(ci|test|style|build|chore)", skip = true },
+  { message = ".*", group = "<!-- 7 -->Other" },
+]
+# A breaking change is listed even when its type is skipped above.
+protect_breaking_commits = true
+# Only stable vX.Y.Z tags count: go/vX.Y.Z (same commit) is ignored, and a
+# pre-release (v0.3.0-beta.1) doesn't split the next stable release's notes.
+tag_pattern = "^v[0-9]+\\.[0-9]+\\.[0-9]+$"
+topo_order = false
+sort_commits = "oldest"
+
+[bump]
+# Stay in 0.x: a breaking change on 0.x bumps the minor version, not to 1.0.0.
+breaking_always_bump_major = false
+# First release (no vX.Y.Z tag yet).
+initial_tag = "v0.1.0"

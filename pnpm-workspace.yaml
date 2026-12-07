@@ -1,0 +1,8 @@
+packages:
+  - nuxt
+  - nuxt/playground
+  - examples/nuxt
+
+allowBuilds:
+  esbuild: true
+  '@parcel/watcher': true

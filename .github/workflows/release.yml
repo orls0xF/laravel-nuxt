@@ -1,0 +1,127 @@
+name: release
+
+# One click (Actions > release > Run workflow) or one command:
+#   gh workflow run release.yml -f version=0.2.0
+# Leave version empty to take the next version from the commits.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version without "v" (0.2.0, 0.3.0-beta.1). Empty = next from commits.'
+        type: string
+        required: false
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+
+  # Bump nuxt/package.json + rust/Cargo.toml, prepend CHANGELOG.md, commit,
+  # tag vX.Y.Z and go/vX.Y.Z, push. The Go module proxy reads go/vX.Y.Z.
+  tag:
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read # git-cliff: PR numbers and @handles
+    outputs:
+      version: ${{ steps.prepare.outputs.version }}
+      tag: ${{ steps.prepare.outputs.tag }}
+      prerelease: ${{ steps.prepare.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+      - id: prepare
+        run: .github/scripts/release.sh "$VERSION"
+        env:
+          VERSION: ${{ inputs.version }}
+          RELEASE_NOTES: ${{ runner.temp }}/notes.md
+          GITHUB_TOKEN: ${{ github.token }}
+      # Written with the release, so a late re-run can't pick up another release's notes.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-notes
+          path: ${{ runner.temp }}/notes.md
+      # Atomic: both tags and main move together, or nothing does. Fails if
+      # main moved since the run started (the tested commit is no longer HEAD).
+      - run: git push --atomic origin "HEAD:refs/heads/main" "refs/tags/$TAG" "refs/tags/go/$TAG"
+        env:
+          TAG: ${{ steps.prepare.outputs.tag }}
+
+  npm:
+    needs: tag
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing (OIDC) + provenance
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.tag.outputs.tag }}
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - run: npm publish --access public --tag "$DIST_TAG"
+        working-directory: nuxt
+        env:
+          DIST_TAG: ${{ needs.tag.outputs.prerelease == 'true' && 'next' || 'latest' }}
+
+  crates:
+    needs: tag
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # crates.io trusted publishing (OIDC)
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.tag.outputs.tag }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: rust-lang/crates-io-auth-action@v1
+        id: auth
+      - run: cargo publish --locked
+        working-directory: rust
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+
+  # Last, so a GitHub Release means npm and crates.io have the version.
+  # The Go module proxy picks up the go/vX.Y.Z tag on its own.
+  github-release:
+    needs: [tag, npm, crates]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release-notes
+          path: ${{ runner.temp }}
+      - run: >
+          gh release create "$TAG" --verify-tag --title "$TAG"
+          --notes-file "$RUNNER_TEMP/notes.md" --prerelease="$PRERELEASE"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.tag.outputs.tag }}
+          PRERELEASE: ${{ needs.tag.outputs.prerelease }}

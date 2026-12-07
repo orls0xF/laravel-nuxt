@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "scripts": {
+    "prepare": "pnpm --filter @orls0xf/laravel-nuxt dev:prepare && pnpm --filter example-nuxt exec nuxt prepare"
+  }
+}

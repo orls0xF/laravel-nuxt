@@ -1,0 +1,14 @@
+{
+  "private": true,
+  "name": "laravel-nuxt-playground",
+  "type": "module",
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "generate": "nuxt generate"
+  },
+  "dependencies": {
+    "@orls0xf/laravel-nuxt": "workspace:*",
+    "nuxt": "^4.7.1"
+  }
+}
