@@ -3,7 +3,7 @@
 <details>
 <summary><strong>Does it do SSR?</strong></summary>
 
-At build time, yes: `nuxt generate` renders your pages on the server and saves the HTML, which Laravel serves. At request time, no: no Nitro server runs in production. Paths without a generated page get the SPA shell, which renders in the browser, and data from Laravel is fetched in the browser, with `useFetch(url, { server: false })` or with `ssr: false` in `routeRules`. A page that fetches while it is prerendered keeps the empty build-time result.
+At build time, yes: `nuxt generate` renders your pages on the server and saves the HTML, which Laravel serves. At request time, no: no Nitro server runs in production. A browser opening a path without a generated page gets the SPA shell, which renders in the browser, and data from Laravel is fetched in the browser, with `useFetch(url, { server: false })` or with `ssr: false` in `routeRules`. A page that fetches while it is prerendered keeps the empty build-time result.
 
 Per-request SSR could be done the way Inertia does it, with a Node server running next to Laravel, but that brings back the extra process laravel-nuxt removes. If you need it, use Inertia's SSR, or run Nuxt's own server on a separate origin.
 
@@ -26,7 +26,7 @@ With `app.baseURL: '/app'`, Nuxt prefixes relative URLs, so `/api/hello` becomes
 <details>
 <summary><strong>What about the two <code>public/</code> folders?</strong></summary>
 
-Nuxt's `public/` ends up in `.output/public`, and Laravel serves it. Laravel serves its own `public/` too, before its fallback routes. In production, Nuxt's files (other than pages) come first; while `nuxt dev` runs, Laravel's `public/` does. Keep each file in one place: remove `favicon.ico` and `robots.txt` from Laravel's `public/` and keep Nuxt's. With a prefix, the browser's `/favicon.ico` is Laravel's, and Nuxt's is at `/app/favicon.ico`.
+Nuxt's `public/` ends up in `.output/public`, and Laravel serves it. Laravel serves its own `public/` too, before its fallback routes. In production, Nuxt's files (other than pages) come first; while `nuxt dev` runs, Laravel's `public/` does. Without a prefix, keep each file in one place: remove `favicon.ico` and `robots.txt` from Laravel's `public/` and keep Nuxt's. With a prefix, the browser's `/favicon.ico` is Laravel's, and Nuxt's is at `/app/favicon.ico`.
 
 </details>
 

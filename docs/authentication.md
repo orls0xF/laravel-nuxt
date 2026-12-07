@@ -7,7 +7,7 @@ The login route is `/api/login`, a path with no Nuxt page, so that opening `/log
 On the Laravel side, a login route that answers `204` and a route that returns the signed-in user:
 
 <details open>
-<summary><strong>Go</strong></summary>
+<summary><strong>Laravel Go</strong></summary>
 
 ```go
 // handlers/sessions/sessions.go
@@ -62,7 +62,7 @@ route.Middleware(auth.Authenticate{}).Get("/api/user", sessions.User)
 </details>
 
 <details>
-<summary><strong>Rust</strong></summary>
+<summary><strong>Laravel Rust</strong></summary>
 
 ```rust
 // src/http/handlers/sessions.rs (add `pub mod sessions;` to src/http/handlers/mod.rs)

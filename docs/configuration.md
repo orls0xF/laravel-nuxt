@@ -2,21 +2,22 @@
 
 The variables are listed in the [README](../README.md#configuration).
 
-Laravel proxies `nuxt dev` while `APP_DEBUG=true` and `<NUXT_PATH>/.nuxt/laravel-hot` exists; otherwise it serves `<NUXT_PATH>/.output/public`. The Nuxt module writes that file while `nuxt dev` runs and deletes it when `nuxt dev` stops. If the file is left behind, pages answer `502`.
+Laravel proxies `nuxt dev` while `APP_DEBUG=true` and `<NUXT_PATH>/.nuxt/laravel-hot` exists; otherwise it serves `<NUXT_PATH>/.output/public`. The Nuxt module writes `laravel-hot` while `nuxt dev` runs and deletes it when `nuxt dev` stops. If it is left behind after `nuxt dev` stops, pages answer `502` in debug mode.
 
 <details>
 <summary>Setting them in code</summary>
 
-**Go:**
+**Laravel Go:**
 
 ```go
+// bootstrap/app.go
 nuxt.New(func(cfg *nuxt.Config) {
 	cfg.Path = "frontend"
 	cfg.Prefix = "/app"
 })
 ```
 
-**Rust:**
+**Laravel Rust:**
 
 ```rust
 // src/app.rs

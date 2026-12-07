@@ -20,7 +20,7 @@
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-00DC82?style=flat&colorA=18181B"></a>
 </p>
 
-You write a Nuxt app: file-based routing, layouts, auto-imports, prerendering, and modules that don't need a Nuxt server, such as Nuxt UI. Laravel serves it on the same origin as your routes: the output of `nuxt generate` in production, and a proxy to `nuxt dev`, with working HMR, in development. Pages fetch Laravel's routes with plain `useFetch`.
+You write a Nuxt app: file-based routing, layouts, auto-imports, prerendering, and modules that don't need a Nuxt server, such as Nuxt UI. Laravel serves it on the same origin as your routes: the output of `nuxt generate` in production, and a proxy to `nuxt dev`, with working HMR, in development. Pages fetch Laravel's routes with `useFetch`, in the browser.
 
 ## How pages are rendered
 
@@ -28,7 +28,7 @@ You write a Nuxt app: file-based routing, layouts, auto-imports, prerendering, a
 
 | Page | How it's rendered | Example |
 |---|---|---|
-| Doesn't need data from the request | Full HTML, rendered at build time | landing, pricing |
+| Needs no data from Laravel | Full HTML, rendered at build time | landing, pricing |
 | Shows data from Laravel | HTML from the build, data fetched in the browser | dashboard |
 | No generated page for the path | In the browser, from the SPA shell | `/users/42` |
 
@@ -43,10 +43,10 @@ const { data, status } = await useFetch('/api/user', { server: false })
 or render the whole page in the browser, which pages behind an auth middleware need. One rule covers a path and every page under it:
 
 ```ts
-routeRules: { '/dashboard/**': { ssr: false } }
+routeRules: { '/account/**': { ssr: false } }
 ```
 
-`nuxt dev` renders every page on request, so check a `nuxt generate` build before you deploy.
+`nuxt dev` renders every page on request, so check a `nuxt generate` build before you deploy: stop `nuxt dev`, and Laravel in debug mode serves the build from disk.
 
 ## Quick start
 
@@ -124,7 +124,7 @@ If Laravel's `public/` and Nuxt's `public/` have the same file, such as `favicon
 **3. Add a Laravel route for the page to fetch.** Put it in the `web` routes, which have the session, so the same route can later read the signed-in user. `api` routes are stateless.
 
 <details open>
-<summary><strong>Go</strong></summary>
+<summary><strong>Laravel Go</strong></summary>
 
 ```go
 // routes/web.go, inside Web
@@ -136,7 +136,7 @@ route.Get("/api/hello", func(*web.Request) *web.Response {
 </details>
 
 <details>
-<summary><strong>Rust</strong></summary>
+<summary><strong>Laravel Rust</strong></summary>
 
 ```rust
 // src/routes/web.rs
