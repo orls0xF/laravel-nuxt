@@ -50,7 +50,7 @@ Each changelog entry credits its author (`by @user in #PR`), and each release li
    gh workflow run release.yml -f version=0.2.0   # or leave version out: next version from commits
    ```
 
-3. The workflow runs CI, bumps the version in `nuxt/package.json`, `rust/Cargo.toml` and the Cargo lock files, prepends `CHANGELOG.md`, commits `chore(release): vX.Y.Z`, tags `vX.Y.Z` and `go/vX.Y.Z`, publishes to npm and crates.io, and then creates the GitHub Release. The Go module proxy reads the `go/vX.Y.Z` tag on its own.
+3. The workflow runs CI, bumps the version in `nuxt/package.json`, `rust/Cargo.toml` and the Cargo lock files, prepends `CHANGELOG.md`, commits `chore(release): vX.Y.Z`, tags `vX.Y.Z` and `go/vX.Y.Z`, publishes to crates.io, stages the npm version, and then creates the GitHub Release. A maintainer approves the npm version under **Staged Packages** on npmjs.com. The Go module proxy reads the `go/vX.Y.Z` tag on its own.
 
 A version with a pre-release suffix (`0.3.0-beta.1`) goes to npm under the `next` dist-tag and is marked as a pre-release on GitHub.
 

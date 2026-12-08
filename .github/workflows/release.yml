@@ -82,7 +82,8 @@ jobs:
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
       - run: pnpm install --frozen-lockfile
-      - run: npm publish --access public --tag "$DIST_TAG"
+      # Staged: the version goes live after a maintainer approves it on npmjs.com
+      - run: npm stage publish --access public --provenance --tag "$DIST_TAG"
         working-directory: nuxt
         env:
           DIST_TAG: ${{ needs.tag.outputs.prerelease == 'true' && 'next' || 'latest' }}
@@ -105,7 +106,7 @@ jobs:
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
 
-  # Last, so a GitHub Release means npm and crates.io have the version.
+  # Last, so a GitHub Release means crates.io has the version and npm has it staged.
   # The Go module proxy picks up the go/vX.Y.Z tag on its own.
   github-release:
     needs: [tag, npm, crates]
