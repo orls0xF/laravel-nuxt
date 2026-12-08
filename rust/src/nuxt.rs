@@ -29,7 +29,10 @@ impl Nuxt {
             output: Output::new(path.join(".output/public"), !debug),
             prefix: clean(&section.prefix),
             hot_file: debug.then(|| path.join(".nuxt/laravel-hot")),
+            // The client only talks to `nuxt dev`. Without system roots it also builds on images
+            // that have no CA certificates, such as `debian:*-slim`.
             client: reqwest::Client::builder()
+                .tls_certs_only([])
                 .redirect(reqwest::redirect::Policy::none())
                 .no_proxy()
                 .build()?,
