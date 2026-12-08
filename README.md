@@ -64,7 +64,18 @@ cargo add laravel-nuxt
 
 </details>
 
-`nuxt generate` prerenders pages without Laravel, so pages with data from Laravel have `ssr: false` and fetch its routes with `useFetch`. Laravel's routes win over Nuxt's pages. Nuxt keeps its Vite builder and default `buildDir`.
+Laravel's routes win over Nuxt's pages. Nuxt keeps its Vite builder and default `buildDir`.
+
+## Rendering
+
+`nuxt generate` is Nuxt's SSR, run once at build time instead of on every request. Laravel serves the HTML, without Node.
+
+| Page | Rendered | Example |
+|---|---|---|
+| Without data from Laravel | Full HTML, at build time | landing, pricing |
+| With data from Laravel | In the browser, with `ssr: false` and `useFetch` | dashboard |
+
+Inertia has no build-time rendering: its SSR runs on every request, in a Node process next to Laravel.
 
 ## Development
 
@@ -127,14 +138,42 @@ Under a prefix, calls to Laravel's routes pass `{ baseURL: '/' }` to `useFetch`.
 
 ## Recipes
 
+Example patterns, to adapt or skip.
+
 ### Authentication
+
+```ts
+// app/composables/useAuth.ts
+type User = { name: string, email: string }
+
+export function useAuth() {
+  const user = useState<User | null>('user', () => null)
+
+  async function refresh() {
+    user.value = await $fetch<User | null>('/api/user').catch(() => null)
+  }
+
+  async function signIn(body: { email: string, password: string }) {
+    await $fetch('/api/login', { method: 'POST', body })
+    await refresh()
+  }
+
+  async function signOut() {
+    await $fetch('/api/logout', { method: 'POST' })
+    user.value = null
+  }
+
+  return { user, refresh, signIn, signOut }
+}
+```
 
 ```ts
 // app/middleware/auth.ts
 export default defineNuxtRouteMiddleware(async () => {
   if (import.meta.server) return
-  const user = await $fetch('/api/user').catch(() => null)
-  if (!user) return navigateTo('/login')
+  const { user, refresh } = useAuth()
+  if (!user.value) await refresh()
+  if (!user.value) return navigateTo('/login')
 })
 ```
 
@@ -194,7 +233,6 @@ route.fallback(async |nuxt: Inject<Nuxt>, request: Request| {
 |---|---|---|---|
 | Pages get data | `useFetch` | Props | `useFetch`, cross-origin |
 | Origins | One | One | Two |
-| SSR | At build time | Per request, with Node | Per request, with Nitro |
 | Production | Laravel | Laravel, plus Node for SSR | Laravel plus Nitro |
 
 ## Benchmark
