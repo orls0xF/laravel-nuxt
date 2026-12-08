@@ -20,7 +20,7 @@ async fn fallback(nuxt: Inject<Nuxt>, request: extract::Request) -> laravel::Res
 async fn an_own_fallback_can_hand_the_pages_to_nuxt() {
     let project = common::nuxt_project();
     let app = common::configure(project.path(), false)
-        .with_envs([("NUXT_FALLBACK", "false")])
+        .with_config(common::nuxt(|nuxt| nuxt.fallback = false))
         .with_routing(|routing, _| {
             routing.web(|route| {
                 route.fallback(fallback);

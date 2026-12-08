@@ -9,7 +9,7 @@ use crate::dev::proxy;
 /// The Nuxt app's pages, from `nuxt dev` while it runs, or else from the generated output: the
 /// generated file at the path, or, for a browser opening a page, the SPA shell `200.html`.
 ///
-/// The provider registers it as the fallback route under the prefix. With `NUXT_FALLBACK=false`,
+/// The provider registers it as the fallback route under the prefix. With [`NuxtConfig::fallback`](crate::NuxtConfig::fallback) off,
 /// route pages to it yourself, such as behind [`Authenticate`](laravel::auth::Authenticate), which
 /// sends guests to the handler marked `#[laravel::auth::page(login)]`, here a Nuxt page too:
 ///

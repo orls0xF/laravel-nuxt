@@ -20,8 +20,6 @@
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-00DC82?style=flat&colorA=18181B"></a>
 </p>
 
-Laravel serves the output of `nuxt generate`, and proxies `nuxt dev` with HMR in development. Pages call Laravel's routes with `useFetch`. Like Inertia, but the frontend is a whole Nuxt app.
-
 ## Install
 
 ```sh
@@ -45,14 +43,7 @@ go get github.com/orls0xF/laravel-nuxt/go
 
 ```go
 // bootstrap/app.go
-import nuxt "github.com/orls0xF/laravel-nuxt/go"
-
-func Options() laravel.Options {
-	return laravel.Options{
-		Packages: []laravel.Package{nuxt.New()},
-		// ...
-	}
-}
+Packages: []laravel.Package{nuxt.New()},
 ```
 
 </details>
@@ -66,26 +57,14 @@ cargo add laravel-nuxt
 
 ```rust
 // src/app.rs
-Application::configure()
-    .with_providers(|providers| {
-        providers.add(laravel_nuxt::NuxtServiceProvider);
-    })
+.with_providers(|providers| {
+    providers.add(laravel_nuxt::NuxtServiceProvider);
+})
 ```
 
 </details>
 
-Pages are prerendered at build time, when Laravel isn't running, so pages with data from Laravel have `ssr: false`. A path without a generated page gets the SPA shell. Laravel's own routes win over Nuxt's pages. `nuxt build` is disabled: the build is `nuxt generate`.
-
-```vue
-<!-- resources/nuxt/app/pages/dashboard.vue -->
-<script setup lang="ts">
-const { data } = await useFetch<{ message: string }>('/api/hello')
-</script>
-
-<template>
-  <p>{{ data?.message }}</p>
-</template>
-```
+`nuxt generate` prerenders pages without Laravel, so pages with data from Laravel have `ssr: false` and fetch its routes with `useFetch`. Laravel's routes win over Nuxt's pages. Nuxt keeps its Vite builder and default `buildDir`.
 
 ## Development
 
@@ -101,7 +80,7 @@ const { data } = await useFetch<{ message: string }>('/api/hello')
 }
 ```
 
-The app is at Laravel's address, such as `http://127.0.0.1:8000`, not `:3000`. Laravel proxies `nuxt dev` while `APP_DEBUG` is `true`.
+With `APP_DEBUG=true` Laravel proxies `nuxt dev`, with HMR, at Laravel's address, not `:3000`. A host other than `localhost` goes in `laravel: { origins: ['http://my-app.test'] }` in `nuxt.config.ts`.
 
 ## Deploying
 
@@ -110,17 +89,15 @@ The app is at Laravel's address, such as `http://127.0.0.1:8000`, not `:3000`. L
 npm run build
 ```
 
-The app ships with `resources/nuxt/.output/public` and `APP_DEBUG=false`. A new build is served after a restart.
+The app ships with `resources/nuxt/.output/public` and `APP_DEBUG=false`, and restarts after a build.
 
 ## Configuration
 
-| Env | Default | |
-|---|---|---|
-| `NUXT_PATH` | `resources/nuxt` | The Nuxt project. |
-| `NUXT_PREFIX` | `/` | The path Nuxt is served under, the same as `app.baseURL`. |
-| `NUXT_FALLBACK` | `true` | `false` turns off the route that serves the pages. |
-
-### Configuration in code
+| Go | Rust | Default | |
+|---|---|---|---|
+| `Path` | `path` | `resources/nuxt` | The Nuxt project. |
+| `Prefix` | `prefix` | `/` | Nuxt's `app.baseURL`. |
+| `Fallback` | `fallback` | `true` | The route that serves the pages. |
 
 <details open>
 <summary><strong>Laravel Go</strong></summary>
@@ -128,7 +105,6 @@ The app ships with `resources/nuxt/.output/public` and `APP_DEBUG=false`. A new 
 ```go
 // bootstrap/app.go
 nuxt.New(func(cfg *nuxt.Config) {
-	cfg.Path = "frontend"
 	cfg.Prefix = "/app"
 })
 ```
@@ -140,110 +116,52 @@ nuxt.New(func(cfg *nuxt.Config) {
 
 ```rust
 // src/app.rs
-Application::configure()
-    .with_config(|config, _| {
-        let nuxt = config.section_mut::<laravel_nuxt::NuxtConfig>();
-        nuxt.path = "frontend".into();
-        nuxt.prefix = "/app".into();
-    })
+.with_config(|config, _| {
+    config.section_mut::<laravel_nuxt::NuxtConfig>().prefix = "/app".into();
+})
 ```
 
 </details>
+
+Under a prefix, calls to Laravel's routes pass `{ baseURL: '/' }` to `useFetch`.
 
 ## Recipes
 
 ### Authentication
 
-With Laravel's `POST /api/login`, `POST /api/logout` and `GET /api/user`:
-
-```ts
-// app/composables/useAuth.ts
-type User = { id: number, name: string, email: string }
-
-export function useAuth() {
-  const user = useState<User | null>('auth:user', () => null)
-  const resolved = useState('auth:resolved', () => false)
-
-  async function refresh() {
-    user.value = await $fetch<User | null>('/api/user')
-    resolved.value = true
-  }
-
-  async function signIn(body: { email: string, password: string }) {
-    await $fetch('/api/login', { method: 'POST', body })
-    await refresh()
-  }
-
-  async function signOut() {
-    await $fetch('/api/logout', { method: 'POST' })
-    user.value = null
-    await navigateTo('/login')
-  }
-
-  return { user, loggedIn: computed(() => user.value !== null), resolved, refresh, signIn, signOut }
-}
-```
-
 ```ts
 // app/middleware/auth.ts
 export default defineNuxtRouteMiddleware(async () => {
   if (import.meta.server) return
-
-  const { loggedIn, resolved, refresh } = useAuth()
-  if (!resolved.value) await refresh()
-  if (!loggedIn.value) return navigateTo('/login')
+  const user = await $fetch('/api/user').catch(() => null)
+  if (!user) return navigateTo('/login')
 })
 ```
-
-`app/middleware/guest.ts` is the same, with `if (loggedIn.value) return navigateTo('/dashboard')`.
 
 ```ts
 // nuxt.config.ts
-routeRules: {
-  '/dashboard/**': { ssr: false, appMiddleware: 'auth' },
-  '/login': { ssr: false, appMiddleware: 'guest' },
-},
+routeRules: { '/dashboard/**': { ssr: false, appMiddleware: 'auth' } },
 ```
 
-### Serving Nuxt under a prefix
+### Routing pages yourself
 
-```ts
-// resources/nuxt/nuxt.config.ts
-export default defineNuxtConfig({
-  modules: ['@orls0xf/laravel-nuxt'],
-  app: { baseURL: '/app' },
-})
-```
-
-```ini
-# .env
-NUXT_PREFIX=/app
-```
-
-Calls to Laravel's routes skip the prefix:
-
-```ts
-const { data } = await useFetch('/api/hello', { baseURL: '/' })
-```
-
-### Keeping a fallback of your own
-
-With `NUXT_FALLBACK=false`, your fallback hands Nuxt's paths to the package:
+With `Fallback` off, the app's routes and its own fallback hand pages to the package:
 
 <details open>
 <summary><strong>Laravel Go</strong></summary>
 
 ```go
 // routes/web.go
-import nuxt "github.com/orls0xF/laravel-nuxt/go"
+dashboard := route.Middleware(auth.Authenticate{})
+dashboard.Get("/dashboard", nuxt.Pages)
+dashboard.Get("/dashboard/{path...}", nuxt.Pages)
 
-// inside Web
 route.Fallback(func(r *web.Request) *web.Response {
 	if r.URL.Path == "/old-page" {
-		return web.Redirect("/dashboard") // your own logic
+		return web.Redirect("/dashboard")
 	}
 
-	return nuxt.Pages(r) // everything else is Nuxt's
+	return nuxt.Pages(r)
 })
 ```
 
@@ -254,67 +172,21 @@ route.Fallback(func(r *web.Request) *web.Response {
 
 ```rust
 // src/routes/web.rs
-use laravel::axum::extract;
-use laravel::container::Inject;
-use laravel::http::{IntoResponse, Redirect, Response};
-use laravel_nuxt::Nuxt;
-
-async fn fallback(nuxt: Inject<Nuxt>, request: extract::Request) -> laravel::Result<Response> {
-    if request.uri().path() == "/old-page" {
-        return Ok(Redirect::to("/dashboard").into_response()); // your own logic
-    }
-
-    laravel_nuxt::pages(nuxt, request).await // everything else is Nuxt's
-}
-
-// in routes(): route.fallback(fallback);
-```
-
-</details>
-
-### Routing pages yourself
-
-With `NUXT_FALLBACK=false`, pages can have their own routes, such as behind Laravel's `auth`:
-
-<details open>
-<summary><strong>Laravel Go</strong></summary>
-
-```go
-// routes/web.go, inside Web
-route.Get("/", nuxt.Pages)
-route.Get("/login", nuxt.Pages).Name("login")
-
-dashboard := route.Middleware(auth.Authenticate{})
-dashboard.Get("/dashboard", nuxt.Pages)
-dashboard.Get("/dashboard/{path...}", nuxt.Pages)
-```
-
-</details>
-
-<details>
-<summary><strong>Laravel Rust</strong></summary>
-
-```rust
-// src/routes/web.rs
-route.get("/", laravel_nuxt::pages);
-
 route.middleware(Authenticate).group(|route| {
     route.get("/dashboard", laravel_nuxt::pages);
     route.get("/dashboard/{*path}", laravel_nuxt::pages);
 });
+
+route.fallback(async |nuxt: Inject<Nuxt>, request: Request| {
+    if request.uri().path() == "/old-page" {
+        return Ok(Redirect::to("/dashboard").into_response());
+    }
+
+    laravel_nuxt::pages(nuxt, request).await
+});
 ```
 
 </details>
-
-### Another host in development
-
-`nuxt dev` allows `localhost` and `127.0.0.1`. Other hosts:
-
-```ts
-export default defineNuxtConfig({
-  laravel: { origins: ['http://my-app.test'] },
-})
-```
 
 ## Compared with Inertia
 
@@ -327,7 +199,7 @@ export default defineNuxtConfig({
 
 ## Benchmark
 
-The same Nuxt app, each server alone in Docker on an Apple M2 Pro, 64 connections for 20 seconds. [`bench/`](bench) runs it again.
+Each server alone in Docker on an Apple M2 Pro. Method and script in [`bench/`](bench).
 
 ### 1 core, 1 GB
 
@@ -351,20 +223,6 @@ The same Nuxt app, each server alone in Docker on an Apple M2 Pro, 64 connection
 
 CPU is in cores.
 
-## Packages
+## More
 
-| Side | Package |
-|---|---|
-| Nuxt | [`@orls0xf/laravel-nuxt`](nuxt#readme) |
-| Laravel Go | [`github.com/orls0xF/laravel-nuxt/go`](go#readme) |
-| Laravel Rust | [`laravel-nuxt`](rust#readme) |
-
-[`examples/`](examples) has one Nuxt app served by Laravel Go and Laravel Rust. [SPEC.md](SPEC.md) is the contract both backends implement.
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues go to [GitHub's vulnerability reporting](https://github.com/orls0xF/laravel-nuxt/security/advisories/new).
-
-## License
-
-[MIT](LICENSE).
+[`examples/`](examples) · [SPEC.md](SPEC.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [security reports](https://github.com/orls0xF/laravel-nuxt/security/advisories/new)

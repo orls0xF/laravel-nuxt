@@ -11,8 +11,9 @@ use laravel::axum::extract::Request;
 use laravel::axum::http::{HeaderMap, StatusCode, header};
 use laravel::axum::response::IntoResponse;
 use laravel::axum::routing::{any, get};
+use laravel::config::{Config, Env};
 use laravel::foundation::ApplicationBuilder;
-use laravel_nuxt::NuxtServiceProvider;
+use laravel_nuxt::{NuxtConfig, NuxtServiceProvider};
 use serde_json::json;
 use tempfile::TempDir;
 use tokio::sync::Notify;
@@ -47,10 +48,11 @@ pub fn write(root: &Path, path: &str, contents: &str) {
 pub fn configure(project: &Path, debug: bool) -> ApplicationBuilder {
     Application::configure()
         .for_testing(env!("CARGO_MANIFEST_DIR"))
-        .with_envs([
-            ("NUXT_PATH", project.to_str().unwrap()),
-            ("APP_DEBUG", if debug { "true" } else { "false" }),
-        ])
+        .with_envs([("APP_DEBUG", if debug { "true" } else { "false" })])
+        .with_config(nuxt({
+            let project = project.to_path_buf();
+            move |nuxt| nuxt.path = project
+        }))
         .with_providers(|providers| {
             providers.add(NuxtServiceProvider);
         })
@@ -61,6 +63,11 @@ pub fn configure(project: &Path, debug: bool) -> ApplicationBuilder {
                 route.fallback(async || laravel::abort(404));
             });
         })
+}
+
+/// Changes the package's settings, for `with_config`.
+pub fn nuxt(change: impl FnOnce(&mut NuxtConfig) + 'static) -> impl FnOnce(&mut Config, &Env) + 'static {
+    move |config, _| change(config.section_mut::<NuxtConfig>())
 }
 
 /// A stand-in for `nuxt dev`, with the hot file that the Nuxt module writes.

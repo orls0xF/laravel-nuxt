@@ -55,7 +55,7 @@ async fn login() -> &'static str {
 /// pages handler, for signed-in users only, in the `web` group.
 fn own_routes(project: &Path, debug: bool) -> ApplicationBuilder {
     common::configure(project, debug)
-        .with_envs([("NUXT_FALLBACK", "false")])
+        .with_config(common::nuxt(|nuxt| nuxt.fallback = false))
         .with_services(|services| {
             services.instance(Users);
         })
@@ -79,7 +79,7 @@ fn own_routes(project: &Path, debug: bool) -> ApplicationBuilder {
 async fn without_the_fallback_no_route_serves_pages() {
     let project = common::nuxt_project();
     let app = common::configure(project.path(), false)
-        .with_envs([("NUXT_FALLBACK", "false")])
+        .with_config(common::nuxt(|nuxt| nuxt.fallback = false))
         .create();
 
     app.get("/").await.assert_not_found().assert_dont_see("Home");
@@ -126,7 +126,7 @@ async fn signed_in_users_get_the_pages() {
 async fn routes_outside_the_prefix_are_not_found() {
     let project = common::nuxt_project();
     let app = own_routes(project.path(), false)
-        .with_envs([("NUXT_PREFIX", "/dashboard")])
+        .with_config(common::nuxt(|nuxt| nuxt.prefix = "/dashboard".into()))
         .create();
 
     app.get("/outside")

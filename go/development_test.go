@@ -16,8 +16,6 @@ import (
 	"go.laravel.com/config"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
-
-	nuxt "github.com/orls0xF/laravel-nuxt/go"
 )
 
 // echo answers with what it received.
@@ -267,9 +265,8 @@ func newHandler(t *testing.T, root string) http.Handler {
 			"APP_KEY":        "base64:" + strings.Repeat("A", 43) + "=",
 			"CACHE_STORE":    "memory",
 			"SESSION_DRIVER": "memory",
-			"NUXT_PATH":      root,
 		}),
-		Packages: []laravel.Package{nuxt.New()},
+		Packages: []laravel.Package{serve(root)},
 	})
 	if err != nil {
 		t.Fatal(err)

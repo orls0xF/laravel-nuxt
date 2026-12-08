@@ -2,11 +2,11 @@ package nuxt_test
 
 import (
 	"encoding/json/v2"
-	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 
 	laravel "go.laravel.com"
@@ -20,23 +20,24 @@ import (
 func newApp(t *testing.T, root string, debug bool, options laravel.Options) *laraveltest.Client {
 	t.Helper()
 
-	options.Packages = append(options.Packages, nuxt.New())
+	options.Packages = append(options.Packages, serve(root))
 
-	return start(t, root, debug, options, nil)
+	return start(t, debug, options)
 }
 
-// start returns a client of an application with options, whose environment
-// points NUXT_PATH at root and has env's variables too.
-func start(t *testing.T, root string, debug bool, options laravel.Options, env map[string]string) *laraveltest.Client {
+// serve returns the package serving the Nuxt project at root, with the
+// changes to its settings.
+func serve(root string, changes ...func(cfg *nuxt.Config)) *nuxt.App {
+	at := func(cfg *nuxt.Config) { cfg.Path = root }
+
+	return nuxt.New(append([]func(cfg *nuxt.Config){at}, changes...)...)
+}
+
+// start returns a client of an application with options.
+func start(t *testing.T, debug bool, options laravel.Options) *laraveltest.Client {
 	t.Helper()
 
-	vars := map[string]string{"APP_DEBUG": "false", "NUXT_PATH": root}
-	if debug {
-		vars["APP_DEBUG"] = "true"
-	}
-	maps.Copy(vars, env)
-
-	return laraveltest.New(t, options, laraveltest.Env(vars))
+	return laraveltest.New(t, options, laraveltest.Env(map[string]string{"APP_DEBUG": strconv.FormatBool(debug)}))
 }
 
 // newProject returns the directory of a generated Nuxt project, with a file

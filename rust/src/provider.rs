@@ -8,8 +8,8 @@ use crate::{Nuxt, NuxtConfig, forward_not_found, pages, serve_assets};
 
 /// Serves the Nuxt app: its assets and pages, or `nuxt dev` while it runs in debug mode.
 ///
-/// With `NUXT_FALLBACK` on, the default, the provider registers the pages as the fallback route
-/// under `NUXT_PREFIX`, so the application must not define a fallback of its own there.
+/// With [`NuxtConfig::fallback`] on, the default, the provider registers the pages as the fallback
+/// route under the prefix, so the application must not define a fallback of its own there.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct NuxtServiceProvider;
 

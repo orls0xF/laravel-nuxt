@@ -6,11 +6,13 @@ Laravel serves the Nuxt app from Laravel's own origin, the same origin as the ap
 
 ## Settings
 
-- **Path** of the Nuxt project, absolute or relative to the app's base path. Default `resources/nuxt`; env `NUXT_PATH`.
-- **Prefix**: Nuxt's `app.baseURL`, such as `/app`. Default `/`; env `NUXT_PREFIX`. Laravel serves the Nuxt app only under it. The output keeps its files at its root whatever the `baseURL`, so the prefix is removed from a request's path before looking up a file: `/app/_nuxt/a.js` is `_nuxt/a.js`. Outside the prefix, Laravel serves no Nuxt assets or pages. In development, a request there that Laravel answers with `404` still goes to `nuxt dev`, unless a browser opens it as a page (see Development).
-- **Fallback**: whether the package registers the pages route, as a fallback under the prefix. Default on; env `NUXT_FALLBACK`. When it is off, the app routes its pages itself, to the package's pages handler (`nuxt.Pages` in Go, `laravel_nuxt::pages` in Rust), on the paths and behind the middleware it chooses, for example authentication on `/dashboard`.
+The app sets them in code.
 
-With the fallback on, the app's routes always come first, and the app must not define a fallback of its own under the prefix. Whatever the fallback, keep a file such as `favicon.ico` or `robots.txt` either in Laravel's `public/` or in Nuxt's, not both: when `nuxt dev` isn't running, Nuxt's file is served first, and while it runs, Laravel's `public/` comes first. Each package's README says what that means in its framework.
+- **Path** of the Nuxt project, absolute or relative to the app's base path. Default `resources/nuxt`.
+- **Prefix**: Nuxt's `app.baseURL`, such as `/app`. Default `/`. Laravel serves the Nuxt app only under it. The output keeps its files at its root whatever the `baseURL`, so the prefix is removed from a request's path before looking up a file: `/app/_nuxt/a.js` is `_nuxt/a.js`. Outside the prefix, Laravel serves no Nuxt assets or pages. In development, a request there that Laravel answers with `404` still goes to `nuxt dev`, unless a browser opens it as a page (see Development).
+- **Fallback**: whether the package registers the pages route, as a fallback under the prefix. Default on. When it is off, the app routes its pages itself, to the package's pages handler (`nuxt.Pages` in Go, `laravel_nuxt::pages` in Rust), on the paths and behind the middleware it chooses, for example authentication on `/dashboard`.
+
+With the fallback on, the app's routes always come first, and the app must not define a fallback of its own under the prefix. Whatever the fallback, keep a file such as `favicon.ico` or `robots.txt` either in Laravel's `public/` or in Nuxt's, not both: when `nuxt dev` isn't running, Nuxt's file is served first, and while it runs, Laravel's `public/` comes first.
 
 ## Production
 

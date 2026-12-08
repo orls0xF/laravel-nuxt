@@ -24,12 +24,12 @@ type user struct {
 func newAppRoutingPages(t *testing.T, root string, debug bool) *laraveltest.Client {
 	t.Helper()
 
-	frontend := nuxt.New(func(cfg *nuxt.Config) {
+	frontend := serve(root, func(cfg *nuxt.Config) {
 		cfg.Prefix = "/app"
 		cfg.Fallback = false
 	})
 
-	return start(t, root, debug, laravel.Options{
+	return start(t, debug, laravel.Options{
 		Packages: []laravel.Package{frontend},
 		Middleware: func(m *laravel.Middleware, _ *config.Config) {
 			m.Web.Append(auth.Session[user]{})
@@ -42,7 +42,7 @@ func newAppRoutingPages(t *testing.T, root string, debug bool) *laraveltest.Clie
 				route.Middleware(auth.Authenticate{}).Get("/app/dashboard", nuxt.Pages)
 			},
 		},
-	}, nil)
+	})
 }
 
 func TestTheAppRoutesPagesBehindItsMiddleware(t *testing.T) {
@@ -59,9 +59,9 @@ func TestTheAppRoutesPagesBehindItsMiddleware(t *testing.T) {
 }
 
 func TestWithoutTheFallbackUnknownPathsAreTheAppsNotFound(t *testing.T) {
-	client := start(t, newProject(t), false, laravel.Options{
-		Packages: []laravel.Package{nuxt.New()},
-	}, map[string]string{"NUXT_FALLBACK": "false"})
+	client := start(t, false, laravel.Options{
+		Packages: []laravel.Package{serve(newProject(t), func(cfg *nuxt.Config) { cfg.Fallback = false })},
+	})
 
 	client.Get("/").AssertNotFound().AssertDontSee("home")
 	client.Get("/dashboard").AssertNotFound().AssertDontSee("dashboard")
@@ -70,18 +70,18 @@ func TestWithoutTheFallbackUnknownPathsAreTheAppsNotFound(t *testing.T) {
 }
 
 func TestPagesOutsideThePrefixAreNotFoundOnTheAppsRoutes(t *testing.T) {
-	frontend := nuxt.New(func(cfg *nuxt.Config) {
+	frontend := serve(newProject(t), func(cfg *nuxt.Config) {
 		cfg.Prefix = "/app"
 		cfg.Fallback = false
 	})
-	client := start(t, newProject(t), false, laravel.Options{
+	client := start(t, false, laravel.Options{
 		Packages: []laravel.Package{frontend},
 		Routes: laravel.Routes{
 			Web: func(route *routing.Router, _ *config.Config) {
 				route.Get("/dashboard", nuxt.Pages)
 			},
 		},
-	}, nil)
+	})
 
 	client.Get("/dashboard").AssertNotFound().AssertDontSee("dashboard")
 }
@@ -101,15 +101,15 @@ func TestInDevelopmentTheAppsRoutesProxyNuxtDev(t *testing.T) {
 func TestInDevelopmentTheAppsRoutesProxyAnyMethod(t *testing.T) {
 	root := newProject(t)
 	startNuxtDev(t, root, echo)
-	frontend := nuxt.New(func(cfg *nuxt.Config) { cfg.Fallback = false })
-	client := start(t, root, true, laravel.Options{
+	frontend := serve(root, func(cfg *nuxt.Config) { cfg.Fallback = false })
+	client := start(t, true, laravel.Options{
 		Packages: []laravel.Package{frontend},
 		Routes: laravel.Routes{
 			API: func(route *routing.Router, _ *config.Config) {
 				route.Post("/nuxt", nuxt.Pages)
 			},
 		},
-	}, nil)
+	})
 
 	client.Post("/api/nuxt", map[string][]string{"name": {"Taylor"}}).
 		AssertStatus(http.StatusOK).
@@ -120,9 +120,9 @@ func TestInDevelopmentTheAppsRoutesProxyAnyMethod(t *testing.T) {
 func TestInDevelopmentPagesTheAppDidntRouteAreNotFoundAsInProduction(t *testing.T) {
 	root := newProject(t)
 	startNuxtDev(t, root, echo)
-	client := start(t, root, true, laravel.Options{
-		Packages: []laravel.Package{nuxt.New()},
-	}, map[string]string{"NUXT_FALLBACK": "false"})
+	client := start(t, true, laravel.Options{
+		Packages: []laravel.Package{serve(root, func(cfg *nuxt.Config) { cfg.Fallback = false })},
+	})
 
 	// A browser opening a page keeps Laravel's 404
 	client.WithHeader("Sec-Fetch-Mode", "navigate").Get("/settings").AssertNotFound().AssertDontSee("GET /settings")
@@ -134,8 +134,8 @@ func TestInDevelopmentPagesTheAppDidntRouteAreNotFoundAsInProduction(t *testing.
 // With the package's fallback off, an application's own fallback can answer
 // some paths itself and hand the rest to [nuxt.Pages].
 func TestAnOwnFallbackCanHandThePagesToNuxt(t *testing.T) {
-	client := start(t, newProject(t), false, laravel.Options{
-		Packages: []laravel.Package{nuxt.New()},
+	client := start(t, false, laravel.Options{
+		Packages: []laravel.Package{serve(newProject(t), func(cfg *nuxt.Config) { cfg.Fallback = false })},
 		Routes: laravel.Routes{
 			Web: func(route *routing.Router, _ *config.Config) {
 				route.Fallback(func(r *web.Request) *web.Response {
@@ -147,7 +147,7 @@ func TestAnOwnFallbackCanHandThePagesToNuxt(t *testing.T) {
 				})
 			},
 		},
-	}, map[string]string{"NUXT_FALLBACK": "false"})
+	})
 
 	client.Get("/old-page").AssertRedirect("/dashboard")
 	client.Get("/dashboard").AssertOK().AssertSee("dashboard")

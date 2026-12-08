@@ -13,7 +13,7 @@ import (
 
 func main() {
 	laravel.Run(laravel.Options{
-		Packages: []laravel.Package{nuxt.New()},
+		Packages: []laravel.Package{nuxt.New(func(cfg *nuxt.Config) { cfg.Path = "../nuxt" })},
 		Routes:   laravel.Routes{Web: routes},
 	})
 }

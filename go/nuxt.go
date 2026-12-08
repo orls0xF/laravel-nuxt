@@ -23,15 +23,14 @@ import (
 // Config is the package's settings.
 type Config struct {
 	// Path is the Nuxt project's directory, absolute or relative to the
-	// application's base path. NUXT_PATH sets it, and it defaults to
-	// resources/nuxt.
+	// application's base path. It defaults to resources/nuxt.
 	Path string
 	// Prefix is Nuxt's app.baseURL, such as /app: the package serves the
-	// Nuxt app only under it. NUXT_PREFIX sets it, and it defaults to /.
+	// Nuxt app only under it. It defaults to /.
 	Prefix string
 	// Fallback is whether the package registers the pages route, as a
-	// fallback under the prefix. NUXT_FALLBACK sets it, and it defaults to
-	// true. Without it, the application routes pages to [Pages] itself.
+	// fallback under the prefix. It defaults to true. Without it, the
+	// application routes pages to [Pages] itself.
 	Fallback bool
 }
 
@@ -50,8 +49,8 @@ type App struct {
 	client *http.Client
 }
 
-// New returns the package. Each configure function changes the settings
-// that the package read from the environment.
+// New returns the package. Each configure function changes the default
+// settings.
 func New(configure ...func(cfg *Config)) *App {
 	return &App{configure: configure}
 }
@@ -66,12 +65,7 @@ func New(configure ...func(cfg *Config)) *App {
 // routes/web.go when the prefix is /, is registered first, so it wins:
 // remove it.
 func (a *App) Register(app *laravel.Registrar) error {
-	env := app.Env()
-	cfg := Config{
-		Path:     env.String("NUXT_PATH", "resources/nuxt"),
-		Prefix:   env.String("NUXT_PREFIX", "/"),
-		Fallback: env.Bool("NUXT_FALLBACK", true),
-	}
+	cfg := Config{Path: "resources/nuxt", Prefix: "/", Fallback: true}
 	for _, change := range a.configure {
 		change(&cfg)
 	}

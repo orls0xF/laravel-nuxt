@@ -8,7 +8,10 @@ const YEAR: &str = "public, max-age=31536000, immutable";
 fn under_app(prefix: &str) -> (tempfile::TempDir, Application) {
     let project = common::nuxt_project();
     let app = common::configure(project.path(), false)
-        .with_envs([("NUXT_PREFIX", prefix)])
+        .with_config(common::nuxt({
+            let prefix = prefix.to_owned();
+            move |nuxt| nuxt.prefix = prefix
+        }))
         .create();
 
     (project, app)

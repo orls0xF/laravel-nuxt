@@ -19,9 +19,9 @@ import (
 func newPrefixedApp(t *testing.T, root string, debug bool, prefix string, options laravel.Options) *laraveltest.Client {
 	t.Helper()
 
-	options.Packages = append(options.Packages, nuxt.New())
+	options.Packages = append(options.Packages, serve(root, func(cfg *nuxt.Config) { cfg.Prefix = prefix }))
 
-	return start(t, root, debug, options, map[string]string{"NUXT_PREFIX": prefix})
+	return start(t, debug, options)
 }
 
 func TestThePrefixMayHaveSlashesOrNot(t *testing.T) {

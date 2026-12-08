@@ -15,9 +15,9 @@
 //! ```
 //!
 //! The provider adds [`serve_assets`] and, in debug mode, [`forward_not_found`] to the global
-//! middleware, and [`pages`] as the fallback route under `NUXT_PREFIX`, outside the `web` group.
+//! middleware, and [`pages`] as the fallback route under the prefix, outside the `web` group.
 //! The application's own fallback for the same prefix takes the place of [`pages`], so remove it
-//! from `src/routes/web.rs`, or set `NUXT_FALLBACK=false` and route pages to [`pages`] yourself.
+//! from `src/routes/web.rs`, or turn off [`NuxtConfig::fallback`] and route pages to [`pages`] yourself.
 
 mod assets;
 mod config;
