@@ -178,8 +178,21 @@ export default defineNuxtRouteMiddleware(async () => {
 ```
 
 ```ts
+// app/middleware/guest.ts
+export default defineNuxtRouteMiddleware(async () => {
+  if (import.meta.server) return
+  const { user, refresh } = useAuth()
+  if (!user.value) await refresh()
+  if (user.value) return navigateTo('/dashboard')
+})
+```
+
+```ts
 // nuxt.config.ts
-routeRules: { '/dashboard/**': { ssr: false, appMiddleware: 'auth' } },
+routeRules: {
+  '/dashboard/**': { ssr: false, appMiddleware: 'auth' },
+  '/login': { ssr: false, appMiddleware: 'guest' },
+},
 ```
 
 ### Routing pages yourself
@@ -260,6 +273,10 @@ Each server alone in Docker on an Apple M2 Pro. Method and script in [`bench/`](
 | Nuxt (Nitro) SSR, 2 workers | 5,539 | 14,513 | 173 MB | 1,341 MB | 2.0 | 2.0 |
 
 CPU is in cores.
+
+## Roadmap
+
+- End-to-end types between Laravel and Nuxt. Today the types of Laravel's responses are written by hand in Nuxt.
 
 ## More
 
