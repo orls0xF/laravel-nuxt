@@ -1,6 +1,6 @@
 {
   "name": "@orls0xf/laravel-nuxt",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Nuxt module for laravel-nuxt. Laravel and Nuxt as one app: Laravel Go or Laravel Rust serves your Nuxt frontend from Laravel's own origin, like Inertia, but your pages are a Nuxt app.",
   "repository": {
     "type": "git",
