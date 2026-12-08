@@ -12,6 +12,6 @@ pnpm dev         # development: Laravel proxies nuxt dev
 pnpm generate    # production: nuxt generate; Laravel serves .output/public
 ```
 
-`nuxt build` fails on purpose: Laravel serves the static output of `nuxt generate`, not a Node server.
+`nuxt build` fails on purpose, because Laravel serves the static output of `nuxt generate` and doesn't run a Node server.
 
-Start the Laravel app in `../go` or `../rust` as well, and open its origin, not `nuxt dev`'s.
+The app is opened at the origin of the Laravel app in `../go` or `../rust`, which runs alongside `nuxt dev`.

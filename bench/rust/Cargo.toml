@@ -1,0 +1,15 @@
+[package]
+name = "laravel-nuxt-bench"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+
+[dependencies]
+laravel-nuxt = { path = "../../rust" }
+laravel-rust = { version = "0.2", default-features = false }
+serde_json = "1"
+
+[profile.release]
+codegen-units = 1
+lto = true

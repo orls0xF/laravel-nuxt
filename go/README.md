@@ -14,17 +14,17 @@
 
 Laravel and Nuxt as one app: your [Laravel Go](https://laravel.com/go/docs) application serves your Nuxt frontend from Laravel's own origin, like Inertia, but your pages are a Nuxt app. Laravel's session cookie works as is, so there's no CORS and no second origin.
 
-In production the package serves the output of `nuxt generate`, and in development it proxies `nuxt dev`. The [main README](https://github.com/orls0xF/laravel-nuxt#readme) explains how pages are rendered and walks through a full setup.
+In production the package serves the output of `nuxt generate`, and in development it proxies `nuxt dev`. The [main README](https://github.com/orls0xF/laravel-nuxt#readme) describes how pages are rendered and what a full setup looks like.
 
 ## Install
 
-You need Go 1.27 and `go.laravel.com` v0.2.0, plus the [`@orls0xf/laravel-nuxt`](https://github.com/orls0xF/laravel-nuxt/tree/main/nuxt#readme) module in your Nuxt app.
+The package needs Go 1.27 and `go.laravel.com` v0.2.0, plus the [`@orls0xf/laravel-nuxt`](https://github.com/orls0xF/laravel-nuxt/tree/main/nuxt#readme) module in your Nuxt app.
 
 ```shell
 go get github.com/orls0xF/laravel-nuxt/go
 ```
 
-Then register the package in `bootstrap/app.go`:
+`bootstrap/app.go` registers the package:
 
 ```go
 import nuxt "github.com/orls0xF/laravel-nuxt/go"
@@ -37,11 +37,11 @@ func Options() laravel.Options {
 }
 ```
 
-Your routes are checked before Nuxt's pages, so remove a starter's `/` route or your own fallback, or serve Nuxt under a prefix. The [Quick start](https://github.com/orls0xF/laravel-nuxt#quick-start) covers each option.
+Your own routes take precedence over Nuxt's pages, so a starter's `/` route hides Nuxt's home page, and a fallback of your own replaces the package's. The [main README](https://github.com/orls0xF/laravel-nuxt#your-routes-and-nuxts-pages) describes the setups where they coexist.
 
 ## Configuration
 
-The package reads its settings from the environment, and you can change them in code with `nuxt.New`:
+The settings come from the environment, or from code through `nuxt.New`:
 
 | Field | Env | Default |
 |---|---|---|
@@ -56,7 +56,7 @@ nuxt.New(func(cfg *nuxt.Config) {
 })
 ```
 
-The [configuration guide](https://github.com/orls0xF/laravel-nuxt/blob/main/docs/configuration.md) explains what each one does. If you turn the fallback off, `nuxt.Pages` is the handler you route your pages to, as shown in [Routing pages yourself](https://github.com/orls0xF/laravel-nuxt/blob/main/docs/routing.md#routing-pages-yourself).
+[Configuration](https://github.com/orls0xF/laravel-nuxt#configuration) in the main README says what each one does. With the fallback off, `nuxt.Pages` is the handler your page routes point at, as in [Routing pages yourself](https://github.com/orls0xF/laravel-nuxt#routing-pages-yourself).
 
 ## License
 

@@ -1,0 +1,18 @@
+{
+  "name": "bench-nuxt",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build:laravel": "BENCH_RENDER=spa nuxt generate",
+    "build:nitro-spa": "BENCH_TARGET=node BENCH_RENDER=spa nuxt build",
+    "build:nitro-ssr": "BENCH_TARGET=node BENCH_RENDER=ssr nuxt build",
+    "build:nitro-spa-cluster": "BENCH_CLUSTER=1 BENCH_TARGET=node BENCH_RENDER=spa nuxt build",
+    "build:nitro-ssr-cluster": "BENCH_CLUSTER=1 BENCH_TARGET=node BENCH_RENDER=ssr nuxt build"
+  },
+  "dependencies": {
+    "@orls0xf/laravel-nuxt": "workspace:*",
+    "nuxt": "npm:nuxt-nightly@5x",
+    "vue": "^3.5.43",
+    "vue-router": "^5.3.1"
+  }
+}

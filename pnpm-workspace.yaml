@@ -2,6 +2,7 @@ packages:
   - nuxt
   - nuxt/playground
   - examples/nuxt
+  - bench/nuxt
 
 allowBuilds:
   esbuild: true
