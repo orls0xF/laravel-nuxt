@@ -1,0 +1,97 @@
+{
+  "machine": "Apple M2 Pro, Darwin",
+  "cores": 1,
+  "memory": "1g",
+  "duration_s": 20,
+  "connections": 64,
+  "results": [
+    {
+      "setup": "Laravel Go + laravel-nuxt",
+      "idle_mb": 20.7734375,
+      "endpoints": {
+        "page": {
+          "rps": 27467.74665975424,
+          "cpu_cores": 0.9948783607414632,
+          "peak_mb": 27.31640625,
+          "status": {
+            "200": 549389
+          }
+        },
+        "script": {
+          "rps": 20510.985095728938,
+          "cpu_cores": 0.9946055744203767,
+          "peak_mb": 18.83984375,
+          "status": {
+            "200": 410272
+          }
+        }
+      }
+    },
+    {
+      "setup": "Laravel Rust + laravel-nuxt",
+      "idle_mb": 14.70703125,
+      "endpoints": {
+        "page": {
+          "rps": 23636.13956007074,
+          "cpu_cores": 0.9957148431900771,
+          "peak_mb": 24.50390625,
+          "status": {
+            "200": 472821
+          }
+        },
+        "script": {
+          "rps": 15705.85172202919,
+          "cpu_cores": 0.9978515154205659,
+          "peak_mb": 37.921875,
+          "status": {
+            "200": 314118
+          }
+        }
+      }
+    },
+    {
+      "setup": "Nuxt (Nitro) SPA",
+      "idle_mb": 64.015625,
+      "endpoints": {
+        "page": {
+          "rps": 17068.051138203144,
+          "cpu_cores": 0.99702753191829,
+          "peak_mb": 116.265625,
+          "status": {
+            "200": 341404
+          }
+        },
+        "script": {
+          "rps": 8004.968789985631,
+          "cpu_cores": 0.9992863861806572,
+          "peak_mb": 165.31640625,
+          "status": {
+            "200": 160054
+          }
+        }
+      }
+    },
+    {
+      "setup": "Nuxt (Nitro) SSR",
+      "idle_mb": 63.7578125,
+      "endpoints": {
+        "page": {
+          "rps": 2869.908385308574,
+          "cpu_cores": 0.9992365709324948,
+          "peak_mb": 176.578125,
+          "status": {
+            "200": 57340
+          }
+        },
+        "script": {
+          "rps": 5023.70131463323,
+          "cpu_cores": 0.9958982160813402,
+          "peak_mb": 182.15234375,
+          "status": {
+            "200": 100427
+          }
+        }
+      }
+    }
+  ]
+}

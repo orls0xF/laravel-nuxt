@@ -1,6 +1,0 @@
-**/node_modules
-**/.nuxt
-rust/target
-rust/target-linux
-rust/src
-go/bench

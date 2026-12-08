@@ -1,7 +1,7 @@
 """Runs inside the runner container, which shares the server container's network and PID namespace.
 
-Loads the page, the JSON route and the entry script with oha, and reads the server's CPU time and
-memory from /proc: every process in the server's cgroup, all threads included. Prints JSON.
+Loads the page and the app's entry script with oha, and reads the server's CPU time and memory
+from /proc: every process in the server's cgroup, all threads included. Prints JSON.
 """
 
 import json
@@ -82,7 +82,6 @@ def load(url, duration, connections):
     report = json.loads(out)
     return {
         "rps": report["summary"]["requestsPerSec"],
-        "p99_ms": report["latencyPercentiles"]["p99"] * 1000,
         "cpu_cores": cpu,
         "peak_mb": peak[0],
         "status": report.get("statusCodeDistribution", {}),
@@ -96,8 +95,8 @@ def main():
     idle = rss_mb()
     html = urllib.request.urlopen(BASE + "/", timeout=5).read().decode()
     script = re.search(r'<script type="module" src="(/_nuxt/[^"]+\.js)"', html).group(1)
-    endpoints = {"page /": BASE + "/", "GET /api/hello": BASE + "/api/hello", "script": BASE + script}
-    result = {"idle_mb": idle, "processes": len(server_pids()), "endpoints": {}}
+    endpoints = {"page": BASE + "/", "script": BASE + script}
+    result = {"idle_mb": idle, "endpoints": {}}
     for label, url in endpoints.items():
         load(url, 5, connections)  # warm-up, not recorded
         result["endpoints"][label] = load(url, duration, connections)

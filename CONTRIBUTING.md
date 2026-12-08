@@ -13,7 +13,7 @@ Thanks for helping. This repository holds three packages that are released toget
 ## Development
 
 ```shell
-pnpm install                      # Nuxt module (Node 24, pnpm)
+pnpm install                      # Nuxt module
 pnpm --filter @orls0xf/laravel-nuxt lint
 pnpm --filter @orls0xf/laravel-nuxt test
 

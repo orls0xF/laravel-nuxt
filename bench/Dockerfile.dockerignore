@@ -1,0 +1,13 @@
+**/node_modules
+**/.nuxt
+**/.output
+**/.output-*
+**/dist
+**/target
+**/target-linux
+**/.env
+.git
+bench/go/bench
+bench/go/bench-linux
+bench/rust/bench-linux
+examples/go/example

@@ -14,13 +14,11 @@
 [![License][license-src]][license-href]
 [![Nuxt][nuxt-src]][nuxt-href]
 
-Laravel and Nuxt as one app: Laravel Go or Laravel Rust serves your Nuxt frontend from Laravel's own origin, like Inertia, but your pages are a Nuxt app. Laravel's session cookie works as is, so there's no CORS and no second origin.
-
-This is the Nuxt module. The serving is done by the backend package for [Laravel Go](https://github.com/orls0xF/laravel-nuxt/tree/main/go#readme) or [Laravel Rust](https://github.com/orls0xF/laravel-nuxt/tree/main/rust#readme), and the [main README](https://github.com/orls0xF/laravel-nuxt#readme) describes the whole setup.
+The Nuxt module of laravel-nuxt: your Nuxt app, served by [Laravel Go](https://github.com/orls0xF/laravel-nuxt/tree/main/go#readme) or [Laravel Rust](https://github.com/orls0xF/laravel-nuxt/tree/main/rust#readme). Setup and recipes are in the [main README](https://github.com/orls0xF/laravel-nuxt#readme).
 
 ## Install
 
-The Nuxt app lives in `resources/nuxt` of your Laravel app, and the module is a dependency of that folder's `package.json`, which is separate from the one at the Laravel root:
+In the Laravel app's `resources/nuxt`:
 
 ```sh
 cd resources/nuxt && pnpm add -D @orls0xf/laravel-nuxt
@@ -33,13 +31,11 @@ export default defineNuxtConfig({
 })
 ```
 
-While `nuxt dev` runs, the module tells Laravel where to find it and lets pages served by Laravel load their modules straight from `nuxt dev`, so HMR works. In production Laravel serves the output of `nuxt generate`. The module stops `nuxt build` on purpose, because its output is a Node server that Laravel doesn't run.
-
-`nuxt generate` renders your pages at build time, when there's no Laravel to ask for data. Pages that show data from Laravel are therefore rendered in the browser, with `routeRules: { '/dashboard/**': { ssr: false } }`, as [How pages are rendered](https://github.com/orls0xF/laravel-nuxt#how-pages-are-rendered) describes.
+The build is `nuxt generate`; `nuxt build` is disabled. Pages with data from Laravel have `ssr: false`.
 
 ## Options
 
-By default, pages from any port of `localhost` and `127.0.0.1` can load modules from `nuxt dev`. Another host that Laravel is opened at, such as a `.test` domain, is listed in `origins`. Strings have to match exactly, and regular expressions are tested against the origin:
+`origins` lists the hosts Laravel is opened at in development, besides `localhost` and `127.0.0.1`:
 
 ```ts
 export default defineNuxtConfig({
@@ -50,11 +46,9 @@ export default defineNuxtConfig({
 })
 ```
 
-Nuxt merges your list with the default, so `localhost` stays allowed. Only `localhost` origins are tested so far. With HTTPS, a page loading modules from `http://localhost:3000` may also run into the browser's mixed-content rules.
-
 ## Requirements
 
-The module needs Nuxt 4 or later with the default Vite builder, since the CORS headers come from a Vite plugin (webpack and rspack aren't supported). Laravel looks for the dev server's address in `.nuxt/laravel-hot`, so `buildDir` has to stay at Nuxt's default.
+Nuxt's default Vite builder and `buildDir`.
 
 ## License
 

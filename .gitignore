@@ -12,9 +12,5 @@ vendor
 # Built example binary (go build in examples/go)
 /examples/go/example
 
-# Benchmark builds (see bench/README.md)
+# Nuxt builds of the benchmark (see bench/README.md)
 .output-*
-/bench/go/bench
-/bench/go/bench-linux
-/bench/rust/bench-linux
-/bench/rust/target-linux
