@@ -22,6 +22,7 @@
 
 <p align="center">
   <a href="#install">Install</a> ·
+  <a href="#how-it-works">How it works</a> ·
   <a href="#rendering">Rendering</a> ·
   <a href="#development">Development</a> ·
   <a href="#deploying">Deploying</a> ·
@@ -77,6 +78,23 @@ cargo add laravel-nuxt
 </details>
 
 Laravel's routes win over Nuxt's pages. Nuxt keeps its Vite builder and default `buildDir`.
+
+## How it works
+
+Laravel serves the Nuxt app from its own origin, so Nuxt's requests to Laravel's routes carry the session cookie and need no CORS.
+
+**In production**, Nuxt is a static build in `resources/nuxt/.output/public`. Each request goes through:
+
+1. The build's files, such as `/_nuxt/entry.js`, served before the session, with the `Cache-Control` of Nuxt's own server.
+2. Laravel's routes.
+3. The fallback: the page's HTML, or the SPA shell `200.html` to a browser opening a page. A `$fetch` to a missing path gets `404`, never the shell.
+
+**In development**, `nuxt dev` writes its address to `.nuxt/laravel-hot`. With `APP_DEBUG=true` Laravel reads it and:
+
+- proxies pages to `nuxt dev`, and points the `/_nuxt/` URLs in their HTML at `nuxt dev`, so the browser loads modules and the HMR socket from it directly;
+- passes its own `404`s to `nuxt dev`, so Nuxt's server routes, such as a module's endpoint, work during development. A browser opening a page keeps Laravel's `404`, as in production.
+
+The full contract is in [SPEC.md](SPEC.md).
 
 ## Rendering
 
