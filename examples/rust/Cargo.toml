@@ -7,5 +7,5 @@ publish = false
 
 [dependencies]
 laravel-nuxt = { path = "../../rust" }
-laravel-rust = { version = "0.2", default-features = false }
+laravel-rust = { version = "0.3", default-features = false }
 serde_json = "1"

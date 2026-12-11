@@ -2,6 +2,7 @@ package nuxt_test
 
 import (
 	"net/http"
+	"strconv"
 	"testing"
 
 	laravel "go.laravel.com"
@@ -17,6 +18,10 @@ import (
 type user struct {
 	ID int64
 }
+
+func (u user) AuthIdentifier() string    { return strconv.FormatInt(u.ID, 10) }
+func (u user) AuthPassword() string      { return "" }
+func (u user) AuthRememberToken() string { return "" }
 
 // newAppRoutingPages returns a client of an application without the
 // package's fallback, whose web routes, with the session, serve

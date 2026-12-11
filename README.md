@@ -286,21 +286,21 @@ Each server alone in Docker on an Apple M2 Pro. Method and script in [`bench/`](
 
 | Setup | Page `/`, req/s | Script in `/_nuxt/`, req/s | RAM idle | RAM peak |
 |---|---:|---:|---:|---:|
-| Laravel Go + laravel-nuxt | 27,468 | 20,511 | 21 MB | 27 MB |
-| Laravel Rust + laravel-nuxt | 23,636 | 15,706 | 15 MB | 38 MB |
-| Nuxt (Nitro) SPA | 17,068 | 8,005 | 64 MB | 165 MB |
-| Nuxt (Nitro) SSR | 2,870 | 5,024 | 64 MB | 182 MB |
+| Laravel Go + laravel-nuxt | 31,349 | 24,225 | 20 MB | 27 MB |
+| Laravel Rust + laravel-nuxt | 22,116 | 14,168 | 14 MB | 36 MB |
+| Nuxt (Nitro) SPA | 14,586 | 6,966 | 65 MB | 174 MB |
+| Nuxt (Nitro) SSR | 2,053 | 4,974 | 65 MB | 200 MB |
 
 ### 2 cores, 4 GB
 
 | Setup | Page `/`, req/s | Script in `/_nuxt/`, req/s | RAM idle | RAM peak | CPU, page | CPU, script |
 |---|---:|---:|---:|---:|---:|---:|
-| Laravel Go + laravel-nuxt | 50,114 | 38,449 | 21 MB | 30 MB | 1.8 | 1.7 |
-| Laravel Rust + laravel-nuxt | 25,302 | 15,597 | 15 MB | 38 MB | 1.6 | 1.7 |
-| Nuxt (Nitro) SPA | 22,704 | 15,536 | 64 MB | 300 MB | 1.2 | 1.6 |
-| Nuxt (Nitro) SSR | 4,658 | 14,673 | 64 MB | 786 MB | 1.2 | 1.7 |
-| Nuxt (Nitro) SPA, 2 workers | 34,188 | 15,655 | 173 MB | 562 MB | 2.0 | 2.0 |
-| Nuxt (Nitro) SSR, 2 workers | 5,539 | 14,513 | 173 MB | 1,341 MB | 2.0 | 2.0 |
+| Laravel Go + laravel-nuxt | 53,274 | 37,735 | 21 MB | 30 MB | 1.8 | 1.7 |
+| Laravel Rust + laravel-nuxt | 25,060 | 14,352 | 14 MB | 42 MB | 1.7 | 1.7 |
+| Nuxt (Nitro) SPA | 23,503 | 14,482 | 65 MB | 315 MB | 1.2 | 1.7 |
+| Nuxt (Nitro) SSR | 3,898 | 13,066 | 65 MB | 416 MB | 1.3 | 1.7 |
+| Nuxt (Nitro) SPA, 2 workers | 34,414 | 15,182 | 176 MB | 559 MB | 2.0 | 2.0 |
+| Nuxt (Nitro) SSR, 2 workers | 5,818 | 12,878 | 175 MB | 670 MB | 2.0 | 2.0 |
 
 CPU is in cores.
 
