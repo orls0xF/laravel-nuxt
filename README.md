@@ -20,19 +20,17 @@
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-00DC82?style=flat&colorA=18181B"></a>
 </p>
 
-<p align="center">
-  <a href="#install">Install</a> ·
-  <a href="#how-it-works">How it works</a> ·
-  <a href="#rendering">Rendering</a> ·
-  <a href="#development">Development</a> ·
-  <a href="#deploying">Deploying</a> ·
-  <a href="#configuration">Configuration</a> ·
-  <a href="#recipes">Recipes</a> ·
-  <a href="#compared-with-inertia">Compared with Inertia</a> ·
-  <a href="#faq">FAQ</a> ·
-  <a href="#benchmark">Benchmark</a> ·
-  <a href="#roadmap">Roadmap</a>
-</p>
+- [Install](#install)
+- [How it works](#how-it-works)
+- [Rendering](#rendering)
+- [Development](#development)
+- [Deploying](#deploying)
+- [Configuration](#configuration)
+- [Recipes](#recipes)
+- [Compared with Inertia](#compared-with-inertia)
+- [FAQ](#faq)
+- [Benchmark](#benchmark)
+- [Roadmap](#roadmap)
 
 ## Install
 
