@@ -281,32 +281,62 @@ route.fallback(async |nuxt: Inject<Nuxt>, request: Request| {
 
 ### SEO and rendering
 
-**Without SSR at runtime, how do pages get indexed?**
+<details>
+<summary>Without SSR at runtime, how do pages get indexed?</summary>
+
 Prerender them with `nuxt generate`: full HTML, with title and meta tags (Open Graph included), that a crawler reads without running JavaScript. Pages with `ssr: false`, such as a dashboard, aren't meant for search engines.
 
-**What about pages with data, such as `/blog/{slug}`?**
+</details>
+
+<details>
+<summary>What about pages with data, such as <code>/blog/{slug}</code>?</summary>
+
 Prerender them too, when the data exists at build time. `nuxt generate` follows the links from `/`; list the pages no link reaches in `prerender.routes`.
 
-**What if the content changes every minute and must be indexed?**
+</details>
+
+<details>
+<summary>What if the content changes every minute and must be indexed?</summary>
+
 If only part of the page changes, prerender the page and load that part in the browser, with `<ClientOnly>` or `useFetch` with `server: false`. The rest stays static HTML that crawlers index. If the changing part itself must be indexed, this package doesn't cover it: render that page with the views of Laravel Go or Laravel Rust, on a Laravel route. Laravel's routes win over Nuxt's pages.
 
-**Do ISR, SWR or cache `routeRules` work?**
+</details>
+
+<details>
+<summary>Do ISR, SWR or cache <code>routeRules</code> work?</summary>
+
 No, they need Nitro at runtime. The rules that act at build time or in the browser work, such as `ssr: false`, `prerender` and `appMiddleware`. Laravel sets the `Cache-Control`.
 
-**What happens with `useFetch` to Laravel on a page without `ssr: false`?**
+</details>
+
+<details>
+<summary>What happens with <code>useFetch</code> to Laravel on a page without <code>ssr: false</code>?</summary>
+
 It runs once, during `nuxt generate`, and the page keeps that result until the next build. Data from Laravel at runtime means `ssr: false`.
+
+</details>
 
 ### Development and production
 
-**It works in development, but it's a `404` in production.**
+<details>
+<summary>It works in development, but it's a <code>404</code> in production.</summary>
+
 Nuxt's server routes (`server/api`) work in development, because Laravel passes its `404`s to `nuxt dev`. Production has no Node server, so they don't exist there.
 
-**Development renders each request on the server, production doesn't. How do I catch the difference early?**
+</details>
+
+<details>
+<summary>Development renders each request on the server, production doesn't. How do I catch the difference early?</summary>
+
 Run `npm run build` and try the static output before deploying.
+
+</details>
 
 ### Performance and data
 
-**HTML, then JavaScript, then a fetch: isn't that slower than SSR?**
+<details>
+<summary>HTML, then JavaScript, then a fetch: isn't that slower than SSR?</summary>
+
 For the first render of a page with data, yes. laravel-nuxt keeps the rest fast:
 
 - the files in `/_nuxt/` are served before the session, without reading it or running the app's middleware;
@@ -314,14 +344,24 @@ For the first render of a page with data, yes. laravel-nuxt keeps the rest fast:
 - pages get `no-cache`, so after a deploy they load the new files right away;
 - one origin, so fetches to Laravel need no CORS preflight.
 
-**Can anyone download the dashboard's JavaScript?**
+</details>
+
+<details>
+<summary>Can anyone download the dashboard's JavaScript?</summary>
+
 Yes. The JavaScript is public, the data isn't. To protect the HTML too, turn `Fallback` off and put the pages behind authentication, as in [Routing pages yourself](#routing-pages-yourself).
 
-**If something on my site changes, such as the prices on my pricing page, do I rebuild?**
+</details>
+
+<details>
+<summary>If something on my site changes, such as the prices on my pricing page, do I rebuild?</summary>
+
 Only if it's in the HTML generated at build time. Otherwise:
 
 - keep the page prerendered and load only the prices in the browser, with `<ClientOnly>` or `useFetch` with `server: false`;
 - or render the whole page in the browser, with `ssr: false`.
+
+</details>
 
 ## Benchmark
 
